@@ -1,7 +1,7 @@
 # boot.sh <android> <kind> : a phone that has been started once, has come to rest and was saved like that. Nothing to do when it came out of the store.
 set -eu
 . ./lib.sh
-s=$(now); A=$ANDROID_AVD_HOME/u.avd; I="system-images;android-$1;$2;x86_64"
+export KIND=$2; s=$(now); A=$ANDROID_AVD_HOME/u.avd; I="system-images;android-$1;$2;x86_64"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 until_ 10 test -w /dev/kvm || { echo "BAD  no KVM: a phone without it takes ten times as long, so none is started"; exit 1; }
 [ -f "$A/saved" ] && { echo "the saved phone"; exit 0; }

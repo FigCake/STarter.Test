@@ -1,6 +1,6 @@
-"""webview.py <out.apk> : only the SystemWebView out of a build of Chromium for Android on x86_64, not the whole half gigabyte. BUILD is fixed, so that every run tests the same one."""
-import io, sys, urllib.request, zipfile
-BUILD = '1782885'
+"""webview.py <out.apk> : only the SystemWebView out of a build of Chromium for Android on x86_64, not the whole half gigabyte. BUILD is a fixed one, so that every run tests the same."""
+import io, os, sys, urllib.request, zipfile
+BUILD = os.environ.get('BUILD', '1782885')
 URL = 'https://commondatastorage.googleapis.com/chromium-browser-snapshots/AndroidDesktop_x64/' + BUILD + '/chrome-android-desktop.zip'
 
 class Far(io.RawIOBase):

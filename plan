@@ -1,14 +1,17 @@
 # name | settings | tests
 none | APP=lab VIEW=133 LAB=none EACH=240 | pages
-nosw | APP=lab VIEW=133 LAB=nosw EACH=240 | pages
-nopost | APP=lab VIEW=133 LAB=nopost EACH=240 | pages
-noauth | APP=lab VIEW=133 LAB=noauth EACH=240 | pages
-noclient | APP=lab VIEW=133 LAB=noclient EACH=240 | pages
-never | APP=lab VIEW=133 LAB=never EACH=240 | pages
-late | APP=lab VIEW=133 LAB=late EACH=240 | pages
-kill | APP=lab VIEW=133 LAB=kill EACH=240 | pages
-nostop | APP=lab VIEW=133 LAB=nostop EACH=240 | pages
-cutfirst | APP=lab VIEW=133 LAB=cutfirst EACH=240 | pages
-appfirst | APP=lab VIEW=133 LAB=appfirst EACH=240 | pages
-nocut | APP=lab VIEW=133 LAB=nocut EACH=240 | pages
-view-162 | APP=lab VIEW=162 LAB=none EACH=240 | pages
+leave | APP=lab VIEW=133 LAB=leave EACH=240 | pages
+leave-nopost | APP=lab VIEW=133 LAB=leave+nopost EACH=240 | pages
+block | APP=lab VIEW=133 LAB=block EACH=240 | pages
+js | APP=lab VIEW=133 LAB=js EACH=240 | pages
+plain | APP=lab VIEW=133 LAB=plain EACH=240 | pages
+few | APP=lab VIEW=133 LAB=few+nopost EACH=240 | pages
+early | APP=lab VIEW=133 LAB=nopost WAIT=150 EACH=240 | pages
+late-nopost | APP=lab VIEW=133 LAB=nopost LEAST=1500 WAIT=2500 EACH=240 | pages
+google-1 | KIND=google_apis APP=lab VIEW=google LAB=none EACH=240 | pages
+google-2 | KIND=google_apis APP=lab VIEW=google LAB=nopost WAIT=150 EACH=240 | pages
+swap-134 | APP=lab VIEW=swap BUILD=1402762 LAB=none EACH=240 | pages
+swap-141 | APP=lab VIEW=swap BUILD=1500001 LAB=none EACH=240 | pages
+swap-148 | APP=lab VIEW=swap BUILD=1600017 LAB=none EACH=240 | pages
+swap-156 | APP=lab VIEW=swap BUILD=1700018 LAB=none EACH=240 | pages
+swap-162 | APP=lab VIEW=swap BUILD=1782885 LAB=none EACH=240 | pages

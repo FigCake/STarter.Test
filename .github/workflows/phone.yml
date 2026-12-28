@@ -33,8 +33,8 @@ jobs:
             /usr/local/lib/android/sdk/emulator
             /usr/local/lib/android/sdk/system-images
             ~/.android/avd
-          key: phone-36-default-${{ steps.cpu.outputs.kind }}-${{ hashFiles('boot.sh') }}
-      - run: bash boot.sh 36 default
+          key: phone-36-${{ matrix.job.kind }}-${{ steps.cpu.outputs.kind }}-${{ hashFiles('boot.sh') }}
+      - run: bash boot.sh 36 ${{ matrix.job.kind }}
       - if: steps.saved.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         continue-on-error: true
