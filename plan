@@ -1,20 +1,13 @@
 # name | settings | tests
-a-old-133 | APP=old VIEW=133 LAB=none WAIT=150 EACH=240 | pages
-b-old-162 | APP=old VIEW=swap BUILD=1782885 LAB=none WAIT=150 EACH=240 | pages
-c-new-133 | APP=app VIEW=133 LAB=none WAIT=150 EACH=240 | pages
-d-new-162 | APP=app VIEW=swap BUILD=1782885 LAB=none WAIT=150 EACH=240 | pages
-e-old-google | KIND=google_apis APP=old VIEW=google LAB=none WAIT=150 EACH=240 | pages
-stop-with | APP=lab VIEW=133 LAB=nopost WAIT=150 EACH=240 | pages
-stop-without | APP=lab VIEW=133 LAB=nopost+nostop WAIT=150 EACH=240 | pages
-find-1440003 | APP=lab VIEW=swap BUILD=1440003 LAB=nopost WAIT=150 EACH=150 | pages
-find-1470001 | APP=lab VIEW=swap BUILD=1470001 LAB=nopost WAIT=150 EACH=150 | pages
-find-1490002 | APP=lab VIEW=swap BUILD=1490002 LAB=nopost WAIT=150 EACH=150 | pages
-find-1494017 | APP=lab VIEW=swap BUILD=1494017 LAB=nopost WAIT=150 EACH=150 | pages
-find-1496001 | APP=lab VIEW=swap BUILD=1496001 LAB=nopost WAIT=150 EACH=150 | pages
-find-1497025 | APP=lab VIEW=swap BUILD=1497025 LAB=nopost WAIT=150 EACH=150 | pages
-find-1498005 | APP=lab VIEW=swap BUILD=1498005 LAB=nopost WAIT=150 EACH=150 | pages
-find-1500001 | APP=lab VIEW=swap BUILD=1500001 LAB=nopost WAIT=150 EACH=150 | pages
-crash-google-1 | KIND=google_apis EACH=300 | crash
-crash-162-1 | BUILD=1782885 EACH=300 | crash
-crash-google-2 | KIND=google_apis EACH=300 | crash
-crash-162-2 | BUILD=1782885 EACH=300 | crash
+extensions-1 | KIND=google_apis MODE=full | extensions
+extensions-2 | KIND=google_apis MODE=full | extensions
+switch | KIND=google_apis MODE=full | stopstart wish nodekill deaf hold appkill
+hasty | KIND=google_apis MODE=full | hasty service nonode
+versions | KIND=google_apis MODE=full | damaged broken chat screens
+dark | KIND=google_apis MODE=full | dark
+over | KIND=google_apis MODE=full | over48 move
+fake | KIND=google_apis MODE=full | fake cut render
+javet | KIND=google_apis MODE=full | javet
+smoke | KIND=google_apis MODE=smoke | smoke
+runtime | KIND=google_apis MODE=runtime | runtime
+short | KIND=google_apis STALL=short | stall
