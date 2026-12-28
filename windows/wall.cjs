@@ -35,6 +35,8 @@ const on = async who => {
         await g.close(); await off();
         console.log('== Windows says yes'); g = await open(await on('')); console.log('runs as ' + ps(`(Get-Process STarter -IncludeUserName).UserName`));
         for (let i = 0; i < 240 && !await g.evaluate(() => S.running && !S.busy); i++) await wait(500);
+        // The password belongs to the Windows account that set it, so for this one others are kept out again.
+        await g.click('nav [data-t=phone]'); await wait(500); if (await g.locator('#p-pass').isVisible()) { console.log('  another account: ' + await words(g)); await g.fill('#p-pass', 'open-sesame-1'); await g.click('#p-set'); for (let i = 0; i < 240; i++) { await wait(500); if (await g.evaluate(() => S.running && S.remote && !S.busy)) break; } }
         const yes = {}; await press(g, yes); w = await words(g); await shot(g, 'yes'); const r = rules(); console.log(r); console.log('network: ' + network());
         ok('says that it is allowed', /방화벽을 허용했어요/.test(w), w); ok('the button is gone', !await g.locator('#p-fw').isVisible()); ok('counts as open', await g.evaluate(() => S.wall));
         ok('rules for the same network and for Tailscale', /LocalSubnet/i.test(r) && /100\.64/.test(r) && !/Public/.test(r), r); ok('the network is no public one any more', !/Public/.test(network()), network());
