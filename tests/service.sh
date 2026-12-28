@@ -1,0 +1,4 @@
+# What the old service still does could end the new SillyTavern for as long as a forced end takes. Three times it is watched for all of that.
+b0=$BAD; for i in $(seq 15); do twice $b0 && break; n=$(nodes); sh_ "am stopservice -n $P/.Keep >/dev/null; am start-foreground-service -n $P/.Keep >/dev/null"; up 60 "$n" || bad "service $i"; lives $([ $i -le 3 ] && echo 5 || echo 1) "$(nodes)" "the new one lives"; done
+n=$(nodes); sh_ "kill -STOP $n; am stopservice -n $P/.Keep >/dev/null; sleep 0.3; am start-foreground-service -n $P/.Keep >/dev/null; sleep 0.3; input tap 150 350; am stopservice -n $P/.Keep > /dev/null; am start-foreground-service -n $P/.Keep >/dev/null; input tap 150 350"
+up 100 "$n" && ok "also while the old one does not listen" || bad "service with a stuck node"; lives 8 "$(nodes)" "the new one lives"

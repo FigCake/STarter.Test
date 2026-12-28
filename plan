@@ -1,0 +1,6 @@
+# name | settings | tests
+old-133 | APP=old VIEW=133 EACH=480 | pages
+new-133 | APP=new VIEW=133 EACH=480 | pages
+calm-133 | APP=calm VIEW=133 EACH=480 | pages
+old-162 | APP=old VIEW=162 EACH=480 | pages
+calm-162 | APP=calm VIEW=162 EACH=480 | pages

@@ -1,0 +1,23 @@
+# name | groups | what it is about | files of the project it depends on (beginnings of paths); first runs before any other in its group
+first | smoke runtime backup update full | a new installation: SillyTavern is fetched, installed and shown | android/app/src/main/ android/app/build.gradle android/app/node.json android/app/build-own.py engine/ pc/own/
+stopstart | smoke runtime full | off and on, 5 times | Keep Run boot.cjs Helper
+wish | runtime full | the last wish counts, also while SillyTavern hangs | Keep Run Hold State Wishes
+nodekill | runtime full | only Node.js is killed | Keep Run Recovery
+deaf | runtime full | Node.js does not listen | Run boot.cjs
+hold | runtime backup full | held for work on files, and nobody can switch it on meanwhile | Hold Wishes Keep Helper pc/core/host
+appkill | runtime full | the app is killed | Keep Run boot.cjs
+hasty | runtime full | on again in the very moment it is off, 12 times | Keep Run
+service | runtime full | Android ends the service and a new one starts at once, 15 times | Keep Run State
+nonode | runtime full | Node.js cannot be started, and no version is blamed | Keep Run Recovery
+damaged | update full | a new version whose files are damaged | Installer Recovery Keep
+broken | update full | a new version that does not run | Installer Recovery Keep
+chat | smoke full | a chat | pc/own/ boot.cjs Page Reply
+screens | backup full | a backup saved and brought back with the buttons on the screen | Exchange FilesActivity Panel Page Helper pc/backups pc/ui pc/server
+over48 | backup update full | this app over 0.4.8: chats, API keys, a restore, back to the older version | Vault Helper Installer Keep pc/backups pc/vault pc/core boot.cjs
+move | backup full | the backup of another phone, in a new app | Vault Helper pc/backups pc/vault boot.cjs
+fake | runtime backup full | with a stand-in for SillyTavern: holds and restores at bad moments | Hold Wishes Keep Helper Run Vault Installer Renew pc/backups pc/core/host pc/disk
+javet | update full | this app over 0.3.9, the last one here with Javet | Vault Installer Keep Run boot.cjs
+cut | backup full | the app is killed in the middle of a restore, 6 times | Helper Keep pc/backups pc/core/host pc/disk pc/hosted
+dark | full | a reply while the screen is dark, and 4 minutes of deep sleep | Keep Reply Power
+crash | long | the app itself ends while SillyTavern goes off and on: how often, and what Android writes | Page Web Keep MainActivity
+pages | long | the page made and taken away at every moment of loading, without Node.js: three apps, two versions of WebView | Page MainActivity Web

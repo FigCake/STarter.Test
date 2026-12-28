@@ -1,0 +1,7 @@
+out/
+apk/
+*.apk
+sdk.txt
+avd.txt
+emu.txt
+u.xml

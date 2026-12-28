@@ -1,0 +1,51 @@
+name: 가상 휴대폰
+on: {push: {branches: [main]}}
+permissions: {contents: read}
+concurrency: {group: phone, cancel-in-progress: true}
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs: {jobs: "${{ steps.p.outputs.jobs }}"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - id: p
+        run: python3 plan.py
+      - run: bash selftest.sh
+  phone:
+    needs: plan
+    strategy: {fail-fast: false, matrix: {job: "${{ fromJSON(needs.plan.outputs.jobs) }}"}}
+    name: ${{ matrix.job.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - run: bash unlock.sh
+        env: {APK_KEY: "${{ secrets.APK_KEY }}"}
+      - id: cpu # a saved phone wakes up only on the same kind of processor
+        run: echo "kind=$(grep -m1 'model name' /proc/cpuinfo | cut -d':' -f2 | tr -cs 'A-Za-z0-9' '-')" >> "$GITHUB_OUTPUT"
+      - id: saved
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images
+            ~/.android/avd
+          key: phone-36-default-${{ steps.cpu.outputs.kind }}-${{ hashFiles('boot.sh') }}
+      - run: bash boot.sh 36 default
+      - if: steps.saved.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        continue-on-error: true
+        with:
+          path: |
+            /usr/local/lib/android/sdk/emulator
+            /usr/local/lib/android/sdk/system-images
+            ~/.android/avd
+          key: ${{ steps.saved.outputs.cache-primary-key }}
+      - run: bash wake.sh
+      - run: env $SETTINGS bash run.sh $TESTS
+        env: {SETTINGS: "${{ matrix.job.env }}", TESTS: "${{ matrix.job.tests }}"}
+      - if: always()
+        run: bash end.sh
