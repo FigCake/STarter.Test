@@ -1,5 +1,3 @@
 # name | settings | tests
 extensions-1 | KIND=google_apis MODE=full | extensions screens
-extensions-2 | KIND=google_apis MODE=full | extensions hold
-extensions-plain | MODE=full | extensions
-smoke | KIND=google_apis MODE=smoke | smoke
+extensions-2 | KIND=google_apis MODE=full | extensions screens

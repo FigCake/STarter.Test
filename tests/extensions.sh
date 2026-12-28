@@ -1,4 +1,5 @@
 # Three real extensions: one as new as it gets, one a version behind, one changed by hand. The screen only looks.
+# A screen of its own (NEW_TASK, MULTIPLE_TASK): the one of an earlier test would only come to the front.
 U="$F/data/default-user"; X=$U/extensions; URL=https://github.com/SillyTavern/Extension-Notebook; rm -rf out/ext; mkdir -p out/ext
 for i in 1 2 3; do timeout 60 git clone -q $URL out/ext/$i && break; rm -rf out/ext/$i; done
 g=$(ls -d out/ext/[123] | head -1); cd out/ext; mv "$(basename "$g")" Look-Same; cp -r Look-Same Look-Behind; cp -r Look-Same Look-Edited; git -C Look-Behind reset -q --hard HEAD~1; echo '// mine' >> Look-Edited/manifest.json; tar -cf ../ext.tar Look-*; cd ../..
@@ -6,7 +7,7 @@ adb push out/ext.tar /data/local/tmp/ext.tar >/dev/null; sh_ "mkdir -p $X && cd 
 print_() { sh_ "cd $X && find Look-* -type f | sort | xargs md5sum | md5sum; ls -A $X | sort | tr '\n' ' '"; }
 own() { page own "$1"; }; own_is() { js_is own "$1" "$2"; }
 tag() { own "(()=>{const i=[...document.querySelectorAll('#f-list .item')].filter(e=>/$1/.test(JSON.stringify(e.textContent)));return i.map(e=>e.textContent.replace(/\\s+/g,' ')).join(' / ')})()"; }
-before=$(print_); n0=$(nodes); sh_ "am start -n $P/.FilesActivity --es what ext" >/dev/null
+before=$(print_); n0=$(nodes); sh_ "am start -f 0x18000000 -n $P/.FilesActivity --es what ext" >/dev/null
 if until_ 60 own_is 'String(document.querySelectorAll("#f-list .item").length>=5)' true; then ok "the list of extensions is there"; shot extensions
   own 'document.querySelector("#f-list").innerText.replace(/\n+/g," | ")'
   own 'document.querySelector("#f-look").click()' >/dev/null
