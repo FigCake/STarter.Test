@@ -1,0 +1,28 @@
+name: Windows
+on: {push: {branches: [main], paths: ["windows/**", ".github/workflows/windows.yml"]}}
+permissions: {contents: read}
+jobs:
+  wall:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    defaults: {run: {shell: bash, working-directory: windows}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: the launcher
+        env: {APK_KEY: "${{ secrets.APK_KEY }}"}
+        run: |
+          mkdir -p /c/t/hm; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:APK_KEY -in launcher.enc | gzip -d > /c/t/STarter.exe
+          [ "$(sha256sum < /c/t/STarter.exe | cut -d' ' -f1)" = "$(tr -d '\r\n' < launcher.sum)" ] && echo "OK   it is the one that was locked"
+      - name: a user without rights, whom Windows refuses at once
+        shell: pwsh
+        run: |
+          $k = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+          Get-ItemProperty $k | Select-Object EnableLUA, ConsentPromptBehaviorAdmin, ConsentPromptBehaviorUser, PromptOnSecureDesktop | Format-List
+          Set-ItemProperty $k ConsentPromptBehaviorUser 0
+          $p = 'Aa1!' + [guid]::NewGuid().ToString('N'); "::add-mask::$p"; "GUEST_PASS=$p" >> $env:GITHUB_ENV
+          New-LocalUser guest1 -Password (ConvertTo-SecureString $p -AsPlainText -Force) | Out-Null; Add-LocalGroupMember Users guest1
+          icacls C:\t /grant 'Everyone:(OI)(CI)F' /T /Q
+      - run: npm i --no-save --no-audit --no-fund playwright@1.56.1
+        env: {PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"}
+      - run: node wall.cjs
