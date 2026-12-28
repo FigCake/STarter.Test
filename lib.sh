@@ -57,6 +57,11 @@ page() { # page <..> : asks the page of our app. Others, such as Google's, have 
   sh_ "grep -qE '$s\$' /proc/net/unix && echo yes" | grep -q yes && adb forward tcp:9333 "localabstract:$s" >/dev/null && timeout 45 node tools/page.cjs "$@"; }
 js() { page st "$1"; }
 js_is() { [ "$(page "$1" "$2" 2>/dev/null)" = "$3" ]; }
+stuck() { # what an installation that does not get on is waiting for
+  local p; p=$(sh_ "pidof $P"); echo "== stuck: process $p"
+  sh_ "du -s $F/incoming; sleep 5; du -s $F/incoming; cat $F/log.txt; cat /proc/net/tcp /proc/net/tcp6 | grep -iE ':01BB' | cut -c1-120; ping -c 2 -W 3 codeload.github.com | tail -3; ping -c 1 -W 3 10.0.2.2 | tail -2"
+  T=40 sh_ "debuggerd -j $p" | grep -E "^\"|^  at (java.net|com.android.okhttp|com.android.org.conscrypt|io.github|libcore.io)" | grep -B1 -A24 -E "^\"(pool|Thread)" | cut -c1-150 | head -80
+  curl -s -o /dev/null -m 30 -w 'the computer itself: %{http_code} after %{time_total} s\n' https://codeload.github.com/SillyTavern/SillyTavern/zip/refs/tags/1.20.1; }
 install() { # install <apk> [more for adb] : an app from before may still be there, so its success counts and not the version alone
   local o; o=$(timeout 120 adb install -r -g ${2:-} "$1" 2>&1) && [[ "$o" == *Success* ]] && { echo "installed $(basename "$1")"; return 0; }
   bad "not installed: $1: $(echo "$o" | tail -1)"; echo "install $1" >> out/lost; return 1; }

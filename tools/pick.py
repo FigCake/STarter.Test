@@ -11,7 +11,7 @@ def tests():
             out.append((name, groups.split(), files.split()))
     return out
 
-ALONE = {'over48', 'javet', 'move', 'fake', 'cut', 'pages', 'render'}  # they bring their own SillyTavern folder or a stand-in, but take the program from "first"
+ALONE = {'over48', 'javet', 'move', 'fake', 'cut', 'pages', 'render', 'stall'}  # they bring their own SillyTavern folder or a stand-in, but take the program from "first"
 
 def order(wanted):
     all_ = tests()
@@ -19,7 +19,7 @@ def order(wanted):
     if bad := set(wanted) - known:
         sys.exit('unknown: ' + ' '.join(sorted(bad)))
     names = [n for n, gs, _ in all_ if n in wanted or 'all' in wanted or set(gs) & set(wanted)]
-    if set(names) - {'fake', 'cut', 'pages', 'render'} and 'first' not in names:  # these two bring everything
+    if set(names) - {'fake', 'cut', 'pages', 'render', 'stall'} and 'first' not in names:  # these two bring everything
         names.insert(0, 'first')
     # what puts another app on the phone goes last
     return [n for n in names if n not in ALONE] + [n for n in names if n in ALONE]
