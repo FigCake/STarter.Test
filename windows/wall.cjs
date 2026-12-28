@@ -22,7 +22,7 @@ const on = async who => {
     const words = g => g.evaluate(() => ['err', 'note', 'p-fw'].map(i => document.getElementById(i)).filter(e => e && e.checkVisibility()).map(e => e.id + ': ' + e.textContent.trim()).join(' | '));
     const press = async (g, home) => { // the button, and the question about the network when there is one
         await g.click('nav [data-t=phone]'); await wait(500); ok('the button is there', await g.locator('#p-fw').isVisible(), await words(g)); const t = Date.now(); await g.click('#p-fw');
-        for (let i = 0; i < 400; i++) { await wait(250); if (await g.locator('#ask').evaluate(e => e.open)) { console.log('  it asks: ' + (await g.textContent('#ask')).replace(/\s+/g, ' ').trim().slice(0, 160)); await shot(g, 'ask'); await g.click('#ask-ok'); home.asked = true; } else if (!await g.evaluate(() => S.busy) && i > 7) break; }
+        for (let i = 0; i < 400; i++) { await wait(250); if (await g.locator('#ask').evaluate(e => e.open)) { console.log('  it asks: ' + (await g.textContent('#ask')).replace(/\s+/g, ' ').trim().slice(0, 160)); await shot(g, 'ask'); await g.click('#ask-ok'); home.asked = true; } else if (i > 7 && (home.asked || i > 80) && !await g.evaluate(() => S.busy) && (/err: |허용했어요/.test(await words(g)) || !await g.locator('#p-fw').isVisible())) break; } await wait(300);
         console.log(`  after ${((Date.now() - t) / 1000).toFixed(1)} s: ` + await words(g)); };
     try {
         console.log('network: ' + network()); ok('no rules before', rules() === '', rules());
