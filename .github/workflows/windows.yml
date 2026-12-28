@@ -1,5 +1,5 @@
 name: Windows
-on: {push: {branches: [main], paths: ["windows/**", ".github/workflows/windows.yml"]}}
+on: {push: {branches: [main], paths: ["windows/wall.cjs", "windows/launcher.*", ".github/workflows/windows.yml"]}}
 permissions: {contents: read}
 jobs:
   wall:

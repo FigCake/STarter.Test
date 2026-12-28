@@ -1,0 +1,64 @@
+// The launcher itself on a real Windows: SillyTavern on and off, other devices let in and kept out, and updates that go wrong.
+// The new version in here is made up: it does what mode.txt says. The other files belong to the real one.
+const { chromium } = require('playwright'), { execFileSync, spawn } = require('child_process'), fs = require('fs');
+const ROOT = 'C:\\t\\hm', EXE = 'C:\\t\\STarter.exe', CHAT = ROOT + '\\data\\default-user\\chats\\하린\\1.jsonl', wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, n = 0;
+const ok = (t, v, i = '') => { n++; if (v) console.log('OK   ' + t); else { bad++; console.log('BAD  ' + t, typeof i === 'string' ? i : JSON.stringify(i)); } };
+const ps = c => { try { return execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', c], { encoding: 'utf8', timeout: 90000 }).trim(); } catch (e) { return 'ERROR ' + (e.stderr || e.message).slice(0, 400); } };
+const nodes = () => ps(`(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ExecutablePath -like 'C:\\t\\*' } | ForEach-Object { "$($_.ProcessId)" }) -join ' '`).split(' ').filter(Boolean);
+const set = () => JSON.parse(fs.readFileSync(ROOT + '\\launcher.json', 'utf8')), change = o => fs.writeFileSync(ROOT + '\\launcher.json', JSON.stringify({ ...set(), ...o }));
+const app = v => `${ROOT}\\app\\${v}`, has = v => fs.existsSync(app(v) + '\\.ready'), read = f => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return e.code; } };
+let b, g; const er = [];
+const until = async (s, f) => { for (const end = Date.now() + s * 1000; Date.now() < end; await wait(300)) if (await f()) return true; return false; };
+const st = () => g.evaluate(() => ({ running: S.running, busy: S.busy, version: S.version, error: S.error || '', notice: S.notice || '', remains: S.remains, shown: $('err').textContent }));
+const rest = async (s = 280) => { await wait(1500); await until(s, () => g.evaluate(() => S.running !== undefined && !S.busy).catch(() => false)); await wait(1200); return st(); };
+const act = async (a, o) => { const t = Date.now(); await g.evaluate(([a, o]) => act(a, o), [a, o]); const r = await rest(); r.took = Math.round((Date.now() - t) / 100) / 10 + ' s'; return r; };
+const on = async () => {
+    fs.rmSync(ROOT + '\\panel.json', { force: true }); spawn(EXE, ['-root', ROOT, '-window=false'], { stdio: 'ignore', detached: true }).unref();
+    if (!await until(40, () => fs.existsSync(ROOT + '\\panel.json'))) throw Error('the launcher does not start');
+    const p = JSON.parse(fs.readFileSync(ROOT + '\\panel.json')); g = await b.newPage({ viewport: { width: 1000, height: 800 }, locale: 'ko-KR' }); g.on('pageerror', e => er.push(e.message)); await g.goto(`http://${p.Host}/#${p.Token}`); await wait(1000);
+};
+const quit = async () => { await g.evaluate(() => call('quit', {})).catch(() => {}); await g.close(); const gone = await until(40, () => !ps(`(Get-Process STarter -ErrorAction SilentlyContinue).Id`)); await wait(500); return gone && !nodes().length; };
+const http = async (h, l) => fetch(`http://${h}:8000/version`, { signal: AbortSignal.timeout(4000), headers: l ? { Authorization: 'Basic ' + Buffer.from(l).toString('base64') } : {} }).then(r => r.status, () => 0);
+const FAKE = `const fs=require('fs'),v=process.argv,port=+v[v.indexOf('--port')+1],mode=fs.readFileSync('C:/t/mode.txt','utf8').trim(),chat=${JSON.stringify(CHAT)};
+fs.appendFileSync(chat,'\\nnew');fs.writeFileSync('C:/t/ran.txt',mode);
+const end=()=>process.exit(1);
+if(mode==='broken')setTimeout(end,300);else{const t=setInterval(()=>{if(!fs.existsSync('C:/t/go.txt'))return;clearInterval(t);if(mode==='good')require('http').createServer((q,r)=>r.end('{}')).listen(port,'127.0.0.1');else end()},100)}`;
+const fake = (v, mode) => { fs.mkdirSync(app(v), { recursive: true }); fs.writeFileSync(app(v) + '\\server.js', FAKE); fs.writeFileSync(app(v) + '\\package.json', '{"type":"commonjs","version":"' + v + '"}'); fs.writeFileSync(app(v) + '\\.ready', read(app(OLD) + '\\.ready')); fs.writeFileSync('C:\\t\\mode.txt', mode); fs.rmSync('C:\\t\\ran.txt', { force: true }); fs.rmSync('C:\\t\\go.txt', { force: true }); };
+const chat = () => { fs.mkdirSync(CHAT.replace(/\\[^\\]*$/, ''), { recursive: true }); fs.writeFileSync(CHAT, 'before'); };
+const OLD = '1.20.0'; let NEW;
+(async () => {
+    b = await chromium.launch({ channel: 'msedge' });
+    try {
+        console.log('== a new installation, on and off'); await on(); await g.click('#install'); let r = await rest(600); ok('SillyTavern is installed and runs', r.running && await http('127.0.0.1') === 200, r); NEW = set().current; console.log('  version ' + NEW);
+        for (let i = 0; i < 3; i++) { r = await act('stop'); ok(`off (${r.took})`, !r.running && !r.remains && !r.error && !nodes().length && await http('127.0.0.1') === 0, r); r = await act('start'); ok(`on (${r.took})`, r.running && !r.error && await http('127.0.0.1') === 200, r); }
+        const before = nodes(); ps(`Stop-Process -Id ${before.join(',')} -Force`); ok('comes back by itself after it was killed', await until(90, async () => { const s = await st(); return s.running && !s.busy && nodes().length && !nodes().some(x => before.includes(x)); }), await st());
+        ok('the launcher ends, and SillyTavern with it', await quit());
+
+        console.log('== other devices: access.js of the project'); change({ autoUpdate: false }); fs.writeFileSync('C:\\t\\edge.cjs', `const p=require(${JSON.stringify(require.resolve('playwright'))}),l=p.chromium.launch.bind(p.chromium);p.chromium.launch=o=>l({...o,channel:'msedge'});`);
+        fs.mkdirSync('C:\\t\\access', { recursive: true }); fs.copyFileSync('C:\\t\\wpack\\access.js', __dirname + '\\access.js'); let out = ''; try { out = execFileSync(process.execPath, ['-r', 'C:\\t\\edge.cjs', __dirname + '\\access.js', ROOT, EXE], { encoding: 'utf8', timeout: 400000, env: { ...process.env, STARTER_OUT: 'C:\\t' } }); } catch (e) { out = 'ended badly ' + (e.stdout || '') + (e.stderr || '').slice(0, 600); } fs.rmSync(__dirname + '\\access.js', { force: true });
+        console.log(out.trim().split('\n').map(x => '  ' + x.slice(0, 400)).join('\n')); ok('all of it', / 0 bad errors \[\]/.test(out)); ps(`Get-Process STarter -ErrorAction SilentlyContinue | Stop-Process -Force`); await wait(3000);
+
+        console.log('== a program that a plugin has started keeps the output open'); fs.renameSync(app(NEW), app(OLD)); change({ current: OLD, autoUpdate: false, remote: false, badVersion: '', unsure: '', previous: '' });
+        const real = read(app(OLD) + '\\server.js'); fs.writeFileSync(app(OLD) + '\\server.js', real + `\nimport('node:child_process').then(c => c.spawn(process.execPath, ['-e', 'setTimeout(() => {}, 6e5)'], { stdio: 'inherit' }));\n`);
+        await on(); if (!(r = await rest()).running) r = await act('start'); await wait(1500); ok('both are there', r.running && nodes().length >= 2, [r, nodes()]); r = await act('stop'); ok(`both end (${r.took})`, !r.running && !r.remains && !r.error && !nodes().length, [r, nodes()]); r = await act('start'); ok('on again', r.running, r); await act('stop'); fs.writeFileSync(app(OLD) + '\\server.js', real);
+
+        console.log('== the new version does not run'); chat(); fake(NEW, 'broken'); r = await act('update'); let s = set(); console.log(`  ${r.took} ${r.notice}`);
+        ok('it was tried', read('C:\\t\\ran.txt') === 'broken'); ok('the old one runs', r.running && s.current === OLD && s.badVersion === NEW && !s.unsure && !s.undone, [r, s.current, s.badVersion, s.unsure, s.undone]); ok('the chat is as before', read(CHAT) === 'before', read(CHAT)); ok('the files of the broken one are gone, the old ones stay', !has(NEW) && has(OLD)); await act('stop');
+
+        console.log('== the chat cannot be put back: another program holds it'); chat(); fake(NEW, 'slow'); const upd = act('update'); let hold;
+        ok('the new version has changed it', await until(120, () => fs.existsSync('C:\\t\\ran.txt'))); hold = spawn('powershell', ['-NoProfile', '-Command', `$f=[IO.File]::Open('${CHAT}','Open','Read','Read'); 'held'; Start-Sleep 600`], { stdio: ['ignore', 'pipe', 'ignore'] }); await new Promise(y => hold.stdout.once('data', y)); fs.writeFileSync('C:\\t\\go.txt', '');
+        r = await upd; s = set(); console.log(`  ${r.took} ${r.error || r.shown}`); ok('nothing runs', !r.running && !nodes().length, r); ok('says that the data is not back', /데이터를 되돌리지 못해서/.test(r.error + r.shown), r); ok('it is written down', /update-1\.20\.0/.test(s.undone || '') && s.current === OLD && has(OLD) && has(NEW), s.undone);
+        hold.kill(); await wait(500); r = await act('start'); ok('pressed again: still nothing', !r.running && !nodes().length && /모두 되돌리지 못해서/.test(r.error + r.shown), r); await quit();
+        await on(); r = await rest(); if (!r.error) r = await act('start'); ok('nor in a new launcher', !r.running && !nodes().length && /모두 되돌리지 못해서/.test(r.error + r.shown), r);
+        r = await act('backup-restore', { id: s.undone }); ok('the backup is restored', !set().undone && read(CHAT) === 'before', [r, set().undone, read(CHAT)]); r = await act('start'); ok('and SillyTavern runs again', r.running && set().current === OLD, r); await act('stop');
+
+        console.log('== the new version runs, but launcher.json cannot be written'); chat(); fake(NEW, 'good'); fs.mkdirSync(app('1.19.0'), { recursive: true }); fs.writeFileSync(app('1.19.0') + '\\.ready', ''); await quit(); change({ previous: '1.19.0', autoUpdate: false, unsure: '', badVersion: '' }); await on(); r = await rest(); await act('stop');
+        const up2 = act('update'); await until(120, () => fs.existsSync('C:\\t\\ran.txt')); hold = spawn('powershell', ['-NoProfile', '-Command', `$f=[IO.File]::Open('${ROOT}\\launcher.json','Open','Read','Read'); 'held'; Start-Sleep 600`], { stdio: ['ignore', 'pipe', 'ignore'] }); await new Promise(y => hold.stdout.once('data', y)); fs.writeFileSync('C:\\t\\go.txt', '');
+        r = await up2; console.log(`  ${r.took} ${r.error || r.shown || r.notice}`); s = set(); ok('says so', /기록을 저장하지 못했어요/.test(r.error + r.shown), r); ok('no files are gone', s.current === OLD && has('1.19.0') && has(OLD) && has(NEW), [s.current, has('1.19.0'), has(OLD), has(NEW)]); hold.kill(); await wait(500); await act('stop');
+
+        console.log('== and an update that works'); await quit(); chat(); change({ current: OLD, previous: '1.19.0', autoUpdate: false }); fs.rmSync('C:\\t\\ran.txt', { force: true }); await on(); await rest(); await act('stop'); r = await act('update'); s = set(); console.log('  ' + r.notice); ok('the new one runs', r.running && s.current === NEW && s.previous === OLD, [r, s.current, s.previous]); ok('only the one before the last is gone', !has('1.19.0') && has(OLD) && has(NEW));
+        ok('no errors', !er.length, er);
+    } catch (e) { ok('to the end', false, e.stack.slice(0, 700)); }
+    if (bad) { try { console.log(`PICTURE end ` + (await g.screenshot({ type: 'jpeg', quality: 60 })).toString('base64')); } catch {} console.log(read(ROOT + '\\logs\\launcher.log').split('\n').filter(l => /런처/.test(l)).slice(-40).join('\n')); }
+    ps(`Get-Process | Where-Object { $_.Path -like 'C:\\t\\*' } | Stop-Process -Force`); console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0);
+})();

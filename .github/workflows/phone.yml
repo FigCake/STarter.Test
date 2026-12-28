@@ -1,5 +1,5 @@
 name: 가상 휴대폰
-on: {push: {branches: [main], paths-ignore: ["windows/**", ".github/workflows/windows.yml", ".github/workflows/phone.yml"]}}
+on: {push: {branches: [main], paths-ignore: ["windows/**", ".github/workflows/windows*.yml", ".github/workflows/phone.yml"]}}
 permissions: {contents: read}
 concurrency: {group: "phone-${{ github.run_id }}"}
 jobs:
