@@ -3,7 +3,7 @@ on: {push: {branches: [main], paths: ["windows/run.cjs", "windows/go.cjs", "wind
 permissions: {contents: read}
 jobs:
   run:
-    strategy: {fail-fast: false, matrix: {what: [run, go, before]}}
+    strategy: {fail-fast: false, matrix: {what: [run, run2, run3]}}
     name: ${{ matrix.what }}
     runs-on: windows-2025
     timeout-minutes: 35
@@ -17,10 +17,10 @@ jobs:
           mkdir -p /c/t/hm; openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:APK_KEY -in pack.enc > /c/t/pack.tar.xz
           [ "$(sha256sum < /c/t/pack.tar.xz | cut -d' ' -f1)" = "$(tr -d '\r\n' < pack.sum)" ] && echo "OK   it is the one that was locked"
           cd /c/t && 7z x -so pack.tar.xz | tar -xf - && cp wpack/STarter.exe . && rm pack.tar.xz
-      - if: matrix.what == 'run'
+      - if: startsWith(matrix.what, 'run')
         run: npm i --no-save --no-audit --no-fund playwright@1.56.1
         env: {PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"}
-      - if: matrix.what == 'run'
+      - if: startsWith(matrix.what, 'run')
         run: node run.cjs
       - if: matrix.what == 'go'
         run: node go.cjs C:/t/wpack

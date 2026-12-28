@@ -17,7 +17,7 @@ const on = async () => {
     if (!await until(40, () => fs.existsSync(ROOT + '\\panel.json'))) throw Error('the launcher does not start');
     const p = JSON.parse(fs.readFileSync(ROOT + '\\panel.json')); g = await b.newPage({ viewport: { width: 1000, height: 800 }, locale: 'ko-KR' }); g.on('pageerror', e => er.push(e.message)); await g.goto(`http://${p.Host}/#${p.Token}`); await wait(1000);
 };
-const quit = async () => { await g.evaluate(() => call('quit', {})).catch(() => {}); await g.close(); const gone = await until(40, () => !ps(`(Get-Process STarter -ErrorAction SilentlyContinue).Id`)); await wait(500); return gone && !nodes().length; };
+const quit = async () => { const no = await g.evaluate(() => call('quit', {}).then(() => '', e => e.message)).catch(() => ''); if (no) console.log('  refused: ' + no); await g.close(); const gone = await until(40, () => !ps(`(Get-Process STarter -ErrorAction SilentlyContinue).Id`)); await wait(500); return gone && !nodes().length; };
 const http = async (h, l) => fetch(`http://${h}:8000/version`, { signal: AbortSignal.timeout(4000), headers: l ? { Authorization: 'Basic ' + Buffer.from(l).toString('base64') } : {} }).then(r => r.status, () => 0);
 const FAKE = `const fs=require('fs'),v=process.argv,port=+v[v.indexOf('--port')+1],mode=fs.readFileSync('C:/t/mode.txt','utf8').trim(),chat=${JSON.stringify(CHAT)};
 fs.appendFileSync(chat,'\\nnew');fs.writeFileSync('C:/t/ran.txt',mode);
@@ -31,7 +31,11 @@ const OLD = '1.20.0'; let NEW;
     try {
         console.log('== a new installation, on and off'); await on(); await g.click('#install'); let r = await rest(600); ok('SillyTavern is installed and runs', r.running && await http('127.0.0.1') === 200, r); NEW = set().current; console.log('  version ' + NEW);
         for (let i = 0; i < 3; i++) { r = await act('stop'); ok(`off (${r.took})`, !r.running && !r.remains && !r.error && !nodes().length && await http('127.0.0.1') === 0, r); r = await act('start'); ok(`on (${r.took})`, r.running && !r.error && await http('127.0.0.1') === 200, r); }
-        const before = nodes(); ps(`Stop-Process -Id ${before.join(',')} -Force`); ok('comes back by itself after it was killed', await until(90, async () => { const s = await st(); return s.running && !s.busy && nodes().length && !nodes().some(x => before.includes(x)); }), await st());
+        for (let i = 1; i < 5; i++) {
+            const before = nodes(), fresh = () => g.evaluate(() => call('state', {})); ps(`Stop-Process -Id ${before.join(',')} -Force`); let early = '-';
+            const back = await until(90, async () => { const now = nodes(); if (!now.length || now.some(x => before.includes(x))) return false; const s = await fresh(); if (s.busy && early === '-') early = await g.evaluate(() => call('quit', {}).then(() => 'taken', e => e.message)); return s.running && !s.busy; });
+            ok(`comes back by itself after it was killed, ${i}`, back, await st()); console.log('  told to end while it was coming back: ' + early); if (i < 4) { ok('  the launcher ends, and SillyTavern with it', await quit()); await on(); if (!(await rest()).running) await act('start'); }
+        }
         ok('the launcher ends, and SillyTavern with it', await quit());
 
         console.log('== other devices: access.js of the project'); change({ autoUpdate: false }); fs.writeFileSync('C:\\t\\edge.cjs', `const p=require(${JSON.stringify(require.resolve('playwright'))}),l=p.chromium.launch.bind(p.chromium);p.chromium.launch=o=>l({...o,channel:'msedge'});`);
