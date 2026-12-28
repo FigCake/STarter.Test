@@ -52,7 +52,9 @@ twice() { [ $((BAD - $1)) -ge 2 ] && echo "  the same went wrong twice: no more 
 dump() { timeout 60 adb shell 'uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml' > u.xml; }
 tap() { local xy; dump; xy=$(python3 -I tools/at.py u.xml "$1") && sh_ "input tap $xy"; } # by a text on the screen
 texts() { dump; grep -oE ' (text|content-desc)="[^"]+"' u.xml | sort -u | tr '\n' ' '; }
-page() { local s; s=$(sh_ 'grep -o "webview_devtools_remote_.*" /proc/net/unix' | tail -1); [ -n "$s" ] && adb forward tcp:9333 "localabstract:$s" >/dev/null && timeout 45 node tools/page.cjs "$@"; }
+page() { # page <..> : asks the page of our app. Others, such as Google's, have a WebView too, so it goes by the number of our process
+  local s; s=$(sh_ "pidof $P" | tr -dc '0-9 ' | cut -d' ' -f1); [ -n "$s" ] || return 1; s=webview_devtools_remote_$s
+  sh_ "grep -qE '$s\$' /proc/net/unix && echo yes" | grep -q yes && adb forward tcp:9333 "localabstract:$s" >/dev/null && timeout 45 node tools/page.cjs "$@"; }
 js() { page st "$1"; }
 js_is() { [ "$(page "$1" "$2" 2>/dev/null)" = "$3" ]; }
 install() { # install <apk> [more for adb] : an app from before may still be there, so its success counts and not the version alone

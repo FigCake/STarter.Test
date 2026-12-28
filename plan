@@ -1,11 +1,16 @@
 # name | settings | tests
-first-1 | KIND=google_apis MODE=first | first
-first-2 | KIND=google_apis MODE=first | first
-first-3 | KIND=google_apis MODE=first | first
-first-4 | KIND=google_apis MODE=first | first
-first-5 | KIND=google_apis MODE=first | first
-first-6 | KIND=google_apis MODE=first | first
-first-7 | KIND=google_apis MODE=first | first
-first-8 | KIND=google_apis MODE=first | first
-first-9 | KIND=google_apis MODE=first | first
-first-10 | KIND=google_apis MODE=first | first
+switch | KIND=google_apis MODE=full | stopstart wish nodekill deaf hold appkill
+hasty | KIND=google_apis MODE=full | hasty service nonode
+versions | KIND=google_apis MODE=full | damaged broken chat screens
+dark | KIND=google_apis MODE=full | dark
+over | KIND=google_apis MODE=full | over48 move
+fake | KIND=google_apis MODE=full | fake cut render
+javet | KIND=google_apis MODE=full | javet
+crash | KIND=google_apis EACH=300 | crash
+pages | KIND=google_apis WAIT=150 EACH=600 | pages
+smoke-1 | KIND=google_apis MODE=smoke | smoke
+smoke-2 | KIND=google_apis MODE=smoke | smoke
+smoke-3 | KIND=google_apis MODE=smoke | smoke
+runtime-1 | KIND=google_apis MODE=runtime | runtime
+runtime-2 | KIND=google_apis MODE=runtime | runtime
+runtime-3 | KIND=google_apis MODE=runtime | runtime
