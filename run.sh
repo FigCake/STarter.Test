@@ -12,6 +12,6 @@ for t in $want; do
   [ "$r" = LOST ] && { echo "the phone or the installation failed, not the app: nothing more is tested"; BAD=$((BAD + 1)); break; }
   [ "$t" = first ] && [ $BAD != $b ] && { echo "SillyTavern does not run, so nothing else can"; break; }
 done
-echo "== times"; cat out/table.txt; took "all tests" "$all"
+echo "== times"; cat out/table.txt; took "all tests" "$all" "$([ $BAD = 0 ] && echo ok || echo BAD)"
 { echo '```'; cat out/table.txt; echo '```'; } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 exit $((BAD > 0))

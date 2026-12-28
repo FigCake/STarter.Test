@@ -1,5 +1,20 @@
 # name | settings | tests
-slow-5-1 | KIND=google_apis STALL=slow RATE=5mbit BURST=128k WANT=moves MOST=420 | stall
-slow-20-1 | KIND=google_apis STALL=slow RATE=20mbit BURST=512k WANT=moves MOST=420 | stall
-slow-5-2 | KIND=google_apis STALL=slow RATE=5mbit BURST=128k WANT=moves MOST=420 | stall
-slow-20-2 | KIND=google_apis STALL=slow RATE=20mbit BURST=512k WANT=moves MOST=420 | stall
+a-old-133 | APP=old VIEW=133 LAB=none WAIT=150 EACH=240 | pages
+b-old-162 | APP=old VIEW=swap BUILD=1782885 LAB=none WAIT=150 EACH=240 | pages
+c-new-133 | APP=app VIEW=133 LAB=none WAIT=150 EACH=240 | pages
+d-new-162 | APP=app VIEW=swap BUILD=1782885 LAB=none WAIT=150 EACH=240 | pages
+e-old-google | KIND=google_apis APP=old VIEW=google LAB=none WAIT=150 EACH=240 | pages
+stop-with | APP=lab VIEW=133 LAB=nopost WAIT=150 EACH=240 | pages
+stop-without | APP=lab VIEW=133 LAB=nopost+nostop WAIT=150 EACH=240 | pages
+find-1440003 | APP=lab VIEW=swap BUILD=1440003 LAB=nopost WAIT=150 EACH=150 | pages
+find-1470001 | APP=lab VIEW=swap BUILD=1470001 LAB=nopost WAIT=150 EACH=150 | pages
+find-1490002 | APP=lab VIEW=swap BUILD=1490002 LAB=nopost WAIT=150 EACH=150 | pages
+find-1494017 | APP=lab VIEW=swap BUILD=1494017 LAB=nopost WAIT=150 EACH=150 | pages
+find-1496001 | APP=lab VIEW=swap BUILD=1496001 LAB=nopost WAIT=150 EACH=150 | pages
+find-1497025 | APP=lab VIEW=swap BUILD=1497025 LAB=nopost WAIT=150 EACH=150 | pages
+find-1498005 | APP=lab VIEW=swap BUILD=1498005 LAB=nopost WAIT=150 EACH=150 | pages
+find-1500001 | APP=lab VIEW=swap BUILD=1500001 LAB=nopost WAIT=150 EACH=150 | pages
+crash-google-1 | KIND=google_apis EACH=300 | crash
+crash-162-1 | BUILD=1782885 EACH=300 | crash
+crash-google-2 | KIND=google_apis EACH=300 | crash
+crash-162-2 | BUILD=1782885 EACH=300 | crash
