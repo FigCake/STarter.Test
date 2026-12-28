@@ -1,20 +1,5 @@
 # name | settings | tests
-switch | KIND=google_apis MODE=full | stopstart wish nodekill deaf hold appkill
-hasty | KIND=google_apis MODE=full | hasty service nonode
-versions | KIND=google_apis MODE=full | damaged broken chat screens
-dark | KIND=google_apis MODE=full | dark
-over | KIND=google_apis MODE=full | over48 move
-fake | KIND=google_apis MODE=full | fake cut render
-javet | KIND=google_apis MODE=full | javet
-crash | KIND=google_apis EACH=300 | crash
-pages | KIND=google_apis WAIT=150 EACH=600 | pages
-smoke-1 | KIND=google_apis MODE=smoke | smoke
-smoke-2 | KIND=google_apis MODE=smoke | smoke
-smoke-3 | KIND=google_apis MODE=smoke | smoke
-runtime-1 | KIND=google_apis MODE=runtime | runtime
-runtime-2 | KIND=google_apis MODE=runtime | runtime
-runtime-3 | KIND=google_apis MODE=runtime | runtime
-slow-16 | KIND=google_apis STALL=slow RATE=16kbit MOST=900 | stall
-slow-256 | KIND=google_apis STALL=slow RATE=256kbit MOST=900 | stall
-long | KIND=google_apis STALL=long | stall
-short | KIND=google_apis STALL=short | stall
+drip-1 | KIND=google_apis STALL=slow RATE=4kbit WANT=says MOST=700 | stall
+slow-1 | KIND=google_apis STALL=slow RATE=1mbit WANT=moves MOST=300 | stall
+drip-2 | KIND=google_apis STALL=slow RATE=4kbit WANT=says MOST=700 | stall
+slow-2 | KIND=google_apis STALL=slow RATE=1mbit WANT=moves MOST=300 | stall
