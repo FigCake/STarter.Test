@@ -14,7 +14,7 @@ nohup emulator -avd u -no-window -no-audio -no-boot-anim -gpu swiftshader_indire
 booted() { [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; }
 until_ 240 booted || { tail -20 emu.txt; exit 1; }
 took "first boot" "$s"; s=$(now)
-adb root >/dev/null; adb wait-for-device; until_ 20 booted
+until_ 20 adb root >/dev/null; adb wait-for-device; until_ 20 booted
 sh_ 'svc power stayon true; settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1; for k in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $k 0; done; wm dismiss-keyguard'
 # a new phone is busy with itself for a while. The load average would tell of its end a minute late, so this looks at what the processors do now.
 idle() { [ "$(sh_ 'read a b c d e f g h i < /proc/stat; sleep 3; read A B C D E F G H I < /proc/stat; echo $(( (E-e)*100 / (B+C+D+E+F+G+H-b-c-d-e-f-g-h) ))')" -ge 70 ]; }

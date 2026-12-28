@@ -1,6 +1,14 @@
 # name | settings | tests
-old-133 | APP=old VIEW=133 EACH=480 | pages
-new-133 | APP=new VIEW=133 EACH=480 | pages
-calm-133 | APP=calm VIEW=133 EACH=480 | pages
-old-162 | APP=old VIEW=162 EACH=480 | pages
-calm-162 | APP=calm VIEW=162 EACH=480 | pages
+none | APP=lab VIEW=133 LAB=none EACH=240 | pages
+nosw | APP=lab VIEW=133 LAB=nosw EACH=240 | pages
+nopost | APP=lab VIEW=133 LAB=nopost EACH=240 | pages
+noauth | APP=lab VIEW=133 LAB=noauth EACH=240 | pages
+noclient | APP=lab VIEW=133 LAB=noclient EACH=240 | pages
+never | APP=lab VIEW=133 LAB=never EACH=240 | pages
+late | APP=lab VIEW=133 LAB=late EACH=240 | pages
+kill | APP=lab VIEW=133 LAB=kill EACH=240 | pages
+nostop | APP=lab VIEW=133 LAB=nostop EACH=240 | pages
+cutfirst | APP=lab VIEW=133 LAB=cutfirst EACH=240 | pages
+appfirst | APP=lab VIEW=133 LAB=appfirst EACH=240 | pages
+nocut | APP=lab VIEW=133 LAB=nocut EACH=240 | pages
+view-162 | APP=lab VIEW=162 LAB=none EACH=240 | pages
