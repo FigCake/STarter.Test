@@ -1,17 +1,16 @@
 # name | settings | tests
-none | APP=lab VIEW=133 LAB=none EACH=240 | pages
-leave | APP=lab VIEW=133 LAB=leave EACH=240 | pages
-leave-nopost | APP=lab VIEW=133 LAB=leave+nopost EACH=240 | pages
-block | APP=lab VIEW=133 LAB=block EACH=240 | pages
-js | APP=lab VIEW=133 LAB=js EACH=240 | pages
-plain | APP=lab VIEW=133 LAB=plain EACH=240 | pages
-few | APP=lab VIEW=133 LAB=few+nopost EACH=240 | pages
-early | APP=lab VIEW=133 LAB=nopost WAIT=150 EACH=240 | pages
-late-nopost | APP=lab VIEW=133 LAB=nopost LEAST=1500 WAIT=2500 EACH=240 | pages
-google-1 | KIND=google_apis APP=lab VIEW=google LAB=none EACH=240 | pages
-google-2 | KIND=google_apis APP=lab VIEW=google LAB=nopost WAIT=150 EACH=240 | pages
-swap-134 | APP=lab VIEW=swap BUILD=1402762 LAB=none EACH=240 | pages
-swap-141 | APP=lab VIEW=swap BUILD=1500001 LAB=none EACH=240 | pages
-swap-148 | APP=lab VIEW=swap BUILD=1600017 LAB=none EACH=240 | pages
-swap-156 | APP=lab VIEW=swap BUILD=1700018 LAB=none EACH=240 | pages
-swap-162 | APP=lab VIEW=swap BUILD=1782885 LAB=none EACH=240 | pages
+switch | KIND=google_apis MODE=full | stopstart wish nodekill deaf hold appkill
+hasty | KIND=google_apis MODE=full | hasty service nonode
+versions | KIND=google_apis MODE=full | damaged broken chat screens
+dark | KIND=google_apis MODE=full | dark
+over | KIND=google_apis MODE=full | over48 move
+fake | KIND=google_apis MODE=full | fake cut render
+javet | KIND=google_apis MODE=full | javet
+crash | KIND=google_apis EACH=300 | crash
+pages | KIND=google_apis WAIT=150 EACH=600 | pages
+smoke-1 | KIND=google_apis MODE=smoke | smoke
+smoke-2 | KIND=google_apis MODE=smoke | smoke
+smoke-3 | KIND=google_apis MODE=smoke | smoke
+runtime-1 | KIND=google_apis MODE=runtime | runtime
+runtime-2 | KIND=google_apis MODE=runtime | runtime
+runtime-3 | KIND=google_apis MODE=runtime | runtime

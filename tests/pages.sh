@@ -1,7 +1,7 @@
-# The app's screen makes SillyTavern's page and takes it away at every moment of loading, without Node.js. APP: old, new or calm (apk/pages-*.apk), VIEW: a word for the kind of WebView, BUILD: a build of Chromium that takes its place, EACH: seconds
-APP=${APP:-calm} VIEW=${VIEW:-133}; [ -n "${BUILD:-}" ] && { python3 -I tools/webview.py out/w.apk; s1=$(now); . tests/newview.sh out/w.apk; took "a newer WebView" "$s1"; until_ 30 clear_; }
+# The app's screen makes SillyTavern's page and takes it away at every moment of loading, without Node.js. APP: one of apk/pages-*.apk, or this app, VIEW: a word for the kind of WebView, BUILD: a build of Chromium that takes its place, EACH: seconds
+APP=${APP:-app} VIEW=${VIEW:-133}; [ -n "${BUILD:-}" ] && { python3 -I tools/webview.py out/w.apk; s1=$(now); . tests/newview.sh out/w.apk; took "a newer WebView" "$s1"; until_ 30 clear_; }
 sh_ "am force-stop $P"; adb uninstall $P >/dev/null; adb logcat -G 16M; o=out/pages.txt; : > $o; c=0
-if [ ! -s out/lost ] && install "apk/pages-$APP.apk"; then adb logcat -b all -c; e=$(($(now) / 1000 + ${EACH:-60}))
+if [ ! -s out/lost ] && install "$([ -f apk/pages-$APP.apk ] && echo apk/pages-$APP.apk || echo out/drive.apk)"; then adb logcat -b all -c; e=$(($(now) / 1000 + ${EACH:-60}))
   while l=$((e - $(now) / 1000)); [ $l -gt 10 ] && [ ! -s out/lost ]; do T=$((l + 90)) sh_ "am instrument -w -e only real-pages -e lab ${LAB:-none} -e least ${LEAST:-0} -e wait ${WAIT:-700} -e seconds $l $P/.Drive" >> $o; echo "  -- next" >> $o; sh_ "am force-stop $P"
     if tail -8 $o | grep -q 'Process crashed'; then c=$((c + 1)); adb logcat -b all -d -v threadtime > "out/crash-$c.txt"; fi; adb logcat -b all -c; done
   n=$(awk '/survived/ {s=$2} / pages / {s=$2+0} /next/ {t+=s; s=0} END {print t+0}' $o); grep ', WebView ' $o | tail -1
