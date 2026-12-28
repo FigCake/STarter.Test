@@ -3,7 +3,7 @@ STALL=${STALL:-short}; sh_ "am force-stop $P"; adb uninstall $P >/dev/null; inst
 u=$(sh_ "stat -c %u $D"); seen() { dump; grep -q "$1" u.xml; }; have() { [ -n "$(pref current)" ]; }
 net() { # net -I : nothing comes or goes any more. net -D : it does again
   local t; case $STALL in
-  slow) sh_ "for i in \$(ls /sys/class/net | grep -E '^(eth|wlan)'); do if [ $1 = -I ]; then tc qdisc show dev \$i | grep -qE 'clsact|ingress' || tc qdisc add dev \$i clsact; tc filter add dev \$i ingress prio 1 protocol all matchall action police rate ${RATE:-8kbit} burst 16k conform-exceed drop/pass; tc -s filter show dev \$i ingress | head -8; else tc filter del dev \$i ingress prio 1; fi; done";;
+  slow) sh_ "for i in \$(ls /sys/class/net | grep -E '^(eth|wlan)'); do if [ $1 = -I ]; then tc qdisc show dev \$i | grep -qE 'clsact|ingress' || tc qdisc add dev \$i clsact; tc filter add dev \$i ingress prio 1 protocol all matchall action police rate ${RATE:-8kbit} burst ${BURST:-16k} conform-exceed drop/pass; tc -s filter show dev \$i ingress | head -8; else tc filter del dev \$i ingress prio 1; fi; done";;
   all) for t in iptables ip6tables; do sh_ "$t -w $1 OUTPUT ! -o lo -p tcp --dport 443 -j DROP; $t -w $1 INPUT ! -i lo -p tcp --sport 443 -j DROP; $t -w $1 OUTPUT ! -o lo -p udp -j DROP; $t -w $1 INPUT ! -i lo -p udp -j DROP; $t -w $1 OUTPUT ! -o lo -p tcp --dport 853 -j DROP"; done;;
   *) for t in iptables ip6tables; do sh_ "$t -w $1 OUTPUT ! -o lo -m owner --uid-owner $u -j DROP; $t -w $1 INPUT -p tcp --sport 443 -j DROP"; done;; esac; }
 sh_ "am start -n $P/.MainActivity" >/dev/null; { [ $STALL = start ] || [ $STALL = all ]; } && net -I

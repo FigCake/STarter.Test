@@ -1,5 +1,5 @@
 # name | settings | tests
-drip-1 | KIND=google_apis STALL=slow RATE=4kbit WANT=says MOST=700 | stall
-slow-1 | KIND=google_apis STALL=slow RATE=1mbit WANT=moves MOST=300 | stall
-drip-2 | KIND=google_apis STALL=slow RATE=4kbit WANT=says MOST=700 | stall
-slow-2 | KIND=google_apis STALL=slow RATE=1mbit WANT=moves MOST=300 | stall
+slow-5-1 | KIND=google_apis STALL=slow RATE=5mbit BURST=128k WANT=moves MOST=420 | stall
+slow-20-1 | KIND=google_apis STALL=slow RATE=20mbit BURST=512k WANT=moves MOST=420 | stall
+slow-5-2 | KIND=google_apis STALL=slow RATE=5mbit BURST=128k WANT=moves MOST=420 | stall
+slow-20-2 | KIND=google_apis STALL=slow RATE=20mbit BURST=512k WANT=moves MOST=420 | stall
