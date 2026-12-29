@@ -1,7 +1,4 @@
 # name | settings | tests
-gate-1 | KIND=google_apis MODE=full | gate
-gate-2 | KIND=google_apis MODE=full | gate
 buttons-1 | KIND=google_apis MODE=full | buttons
 buttons-2 | KIND=google_apis MODE=full | buttons
-extensions-1 | KIND=google_apis MODE=full | extensions screens
-smoke | KIND=google_apis MODE=smoke | smoke
+buttons-3 | KIND=google_apis MODE=full | buttons

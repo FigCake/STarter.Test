@@ -31,7 +31,7 @@ if until_ 60 own_is 'String(document.querySelectorAll("#f-list .item").length>=3
   is "both are there" "$(sh_ "ls -d $X/Extension-Objective/manifest.json $X/Extension-Notebook/manifest.json | wc -l")" 2
   has Extension-Objective && bad "the page was loaded again under the user's hands" || ok "SillyTavern's page waits for the user"
   press '[...document.querySelectorAll("#f-done button")].find(b=>b.textContent==="닫기")'; until_ 10 own_is 'String(document.querySelector("#f-done").checkVisibility())' false && ok "the result can be closed" || bad "the result stays"
-  sh_ "input keyevent BACK" >/dev/null; until_ 90 has Extension-Objective && has Extension-Notebook && ok "back in SillyTavern, they are loaded" || bad "not loaded in SillyTavern"; shot buttons-back
+  sh_ "input keyevent BACK" >/dev/null; both() { has Extension-Objective && has Extension-Notebook; }; until_ 90 both && ok "back in SillyTavern, they are loaded" || bad "not loaded in SillyTavern"; shot buttons-back
   is "it was never switched off" "$(nodes)" "$n0"
 else bad "no list"; own 'document.body.innerText.slice(0,300)'; sh_ "logcat -d -t 80 | grep -i starter"; fi
 is "nothing is left over" "$(sh_ "ls -d $F/extension-work $F/extension-recovery 2>/dev/null")" ""; sh_ "rm -rf $X/Look-* $X/Extension-*; logcat -d -b crash | tail -20"
