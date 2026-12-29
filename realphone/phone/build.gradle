@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+    namespace = 'io.github.figcake.starter.phonetest'
+    compileSdk = 36
+    buildToolsVersion = '36.0.0'
+    defaultConfig { applicationId = 'io.github.figcake.starter.phonetest'; minSdk = 29; targetSdk = 36; versionCode = 1; versionName = '1' }
+    // two apps, because a phone whose storage is full may lose the results of what came before
+    flavorDimensions = ['what']
+    productFlavors { buttons { dimension = 'what' }; full { dimension = 'what' } }
+    buildTypes { release { minifyEnabled = false } }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.test:runner:1.6.2'
+    implementation 'junit:junit:4.13.2'
+}

@@ -10,5 +10,6 @@ one() { # one <to> <from> [Node.js]
   "$B/zipalign" -f 4 "$W/$1.apk" "out/$1.apk"; "$B/apksigner" sign --ks "$W/k" --ks-pass pass:trial1 "out/$1.apk"; }
 one app apk/app.apk "$W/old/lib/x86_64/libnode.so" & a=$!
 one drive apk/drive.apk "$W/old/lib/x86_64/libnode.so" & b=$!
+for x in buttons full; do one phone-$x apk/phone-$x.apk; done
 wait $a; wait $b; one fake apk/drive.apk apk/fake-node; one old node.apk; one javet javet.apk; cp "$W/old/lib/x86_64/libstarter.so" out/helper-old; chmod +x out/helper-old
 ls -l out/*.apk | awk '{print $5, $9}'; took "putting the apps together" "$s"

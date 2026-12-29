@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- It tests from outside and in a process of its own, so that it can end the app and go on. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="STarter test" />
+    <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner" android:targetPackage="io.github.figcake.starter.phonetest" />
+</manifest>

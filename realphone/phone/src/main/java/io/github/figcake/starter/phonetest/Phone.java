@@ -1,0 +1,174 @@
+package io.github.figcake.starter.phonetest;
+
+import android.app.UiAutomation;
+import android.graphics.Rect;
+import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.function.Predicate;
+
+/** What a test needs to see and press the app from outside, and to look into its files. The app has to be a debuggable build. */
+final class Phone {
+    static final String APP = "io.github.figcake.starter", X = "files/st/data/default-user/extensions";
+    private static final UiAutomation ui = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+    private static final File here = InstrumentationRegistry.getInstrumentation().getTargetContext().getExternalFilesDir(null);
+
+    static void say(String s) {
+        Log.i("PhoneTest", s);
+        Bundle b = new Bundle();
+        b.putString("stream", "\n  " + s);
+        InstrumentationRegistry.getInstrumentation().sendStatus(2, b);
+    }
+
+    static byte[] asset(String name) throws IOException { try (InputStream in = InstrumentationRegistry.getInstrumentation().getContext().getAssets().open(name)) { return in.readAllBytes(); } }
+
+    /** As the user "shell" of adb. */
+    static String sh(String script) throws IOException {
+        File f = new File(here, "do.sh");
+        Files.write(f.toPath(), ("exec 2>&1\n" + script + "\n").getBytes(StandardCharsets.UTF_8));
+        try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand("sh " + f))) { return new String(in.readAllBytes(), StandardCharsets.UTF_8).trim(); }
+    }
+
+    /** As the app itself, in its own folder. */
+    static String app(String script) throws IOException {
+        File f = new File(here, "app.sh");
+        Files.write(f.toPath(), ("exec 2>&1\n" + script + "\n").getBytes(StandardCharsets.UTF_8));
+        return sh("cat " + f + " | run-as " + APP + " sh");
+    }
+
+    static void unpack(String asset, String to) throws IOException {
+        File f = new File(here, asset);
+        Files.write(f.toPath(), asset(asset));
+        sh("cat " + f + " | run-as " + APP + " tar -xf - -C " + to);
+    }
+
+    interface Is { boolean yes() throws Exception; }
+
+    static boolean until(int seconds, Is what) throws Exception {
+        for (long end = SystemClock.elapsedRealtime() + seconds * 1000L; ; SystemClock.sleep(250)) {
+            if (what.yes()) return true;
+            if (SystemClock.elapsedRealtime() > end) return false;
+        }
+    }
+
+    static void need(int seconds, String what, Is is) throws Exception { if (!until(seconds, is)) throw new AssertionError("never: " + what + "\n" + screen() + "\n" + log()); }
+
+    static String log() throws IOException { return app("tail -n 25 files/st/log.txt; ls -la files/st files/st/extension-recovery/* " + X); }
+
+    // ---- the screen ----
+
+    private static void all(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> l) {
+        if (n == null) return;
+        l.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) all(n.getChild(i), l);
+    }
+
+    static List<AccessibilityNodeInfo> nodes() {
+        List<AccessibilityNodeInfo> l = new ArrayList<>();
+        for (AccessibilityWindowInfo w : ui.getWindows()) all(w.getRoot(), l);
+        if (l.isEmpty()) all(ui.getRootInActiveWindow(), l);
+        return l;
+    }
+
+    static void open() {
+        android.accessibilityservice.AccessibilityServiceInfo i = ui.getServiceInfo();
+        i.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS | android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_ENHANCED_WEB_ACCESSIBILITY;
+        ui.setServiceInfo(i);
+    }
+
+    static String text(AccessibilityNodeInfo n) { return ((n.getText() == null ? "" : n.getText()) + " " + (n.getContentDescription() == null ? "" : n.getContentDescription())).replaceAll("\\s+", " ").trim(); }
+
+    static String screen() {
+        StringBuilder s = new StringBuilder("on the screen: ");
+        String was = "";
+        for (AccessibilityNodeInfo n : nodes()) { String t = text(n); if (!t.isEmpty() && !t.equals(was) && s.length() < 3000) s.append(was = t).append(" | "); }
+        return s.toString();
+    }
+
+    static AccessibilityNodeInfo find(Predicate<String> p, boolean last) {
+        AccessibilityNodeInfo r = null;
+        for (AccessibilityNodeInfo n : nodes()) if (p.test(text(n))) { r = n; if (!last) break; }
+        return r;
+    }
+
+    static boolean sees(String s) { return find(t -> t.contains(s), false) != null; }
+
+    /** Presses it, or what it lies in. */
+    static boolean press(Predicate<String> p, boolean last) {
+        for (AccessibilityNodeInfo n = find(p, last); n != null; n = n.getParent()) {
+            if (!n.isClickable()) continue;
+            if (!n.isEnabled()) return false;
+            n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
+            return n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        return false;
+    }
+
+    static void press(int seconds, String name) throws Exception { need(seconds, "the button " + name, () -> press(name::equals, true)); }
+
+    static void write(String s) throws Exception {
+        need(20, "the field", () -> {
+            for (AccessibilityNodeInfo n : nodes()) if (n.isEditable()) {
+                Bundle b = new Bundle();
+                b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, s);
+                return n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
+            }
+            return false;
+        });
+    }
+
+    static void swipe() throws IOException { Rect r = new Rect(); AccessibilityNodeInfo n = ui.getRootInActiveWindow(); if (n != null) n.getBoundsInScreen(r); if (r.height() > 0) sh("input swipe " + r.centerX() + " " + r.height() * 3 / 4 + " " + r.centerX() + " " + r.height() / 3 + " 250"); }
+
+    // ---- the app ----
+
+    static boolean up() throws IOException { return app("p=$(cat files/st/ready 2>/dev/null); [ -n \"$p\" ] && pidof libnode.so >/dev/null && echo up").endsWith("up"); }
+
+    static void stop() throws IOException { sh("am force-stop " + APP); }
+
+    static void launch() throws IOException { sh("am start -n " + APP + "/.MainActivity"); }
+
+    /** The way of a user: settings of the app, extensions. */
+    static void extensions() throws Exception {
+        sh("am start -a " + APP + ".SETTINGS -n " + APP + "/.MainActivity");
+        need(30, "the settings", () -> sees("앱 설정"));
+        need(40, "the line for the extensions", () -> { if (press("확장"::equals, false)) return true; swipe(); return false; });
+        need(60, "the list of extensions", () -> sees("Notebook") && sees("변경 확인"));
+    }
+
+    // ---- the extension that is one version behind ----
+
+    /** old, new, or what is wrong with it. */
+    static String whole(String id) throws IOException {
+        String[] was = new String(asset("known.txt"), StandardCharsets.UTF_8).trim().split("\\s+"); // commit and sum of the old one and of the new one
+        String head = app("cat " + X + "/" + id + "/.git/refs/heads/* | head -n 1"), sum = app("cd " + X + "/" + id + " && find . -type f ! -path './.git/*' | sort | xargs md5sum | md5sum").split(" ")[0];
+        if (head.equals(was[0])) return sum.equals(was[1]) ? "old" : "the old commit with other files " + sum;
+        if (head.equals(was[2])) return sum.equals(was[3]) ? "new" : "the new commit with other files " + sum;
+        return "neither: " + head + " " + sum;
+    }
+
+    static String left() throws IOException { return app("ls -d files/st/extension-work files/st/extension-recovery 2>/dev/null"); }
+
+    static void fresh() throws IOException {
+        stop();
+        app("rm -rf " + X + "/Look-Behind " + X + "/Look-Edited; mkdir -p " + X);
+        unpack("ext.tar", X);
+        String s = whole("Look-Behind");
+        if (!s.equals("old")) throw new AssertionError("the files are not in place: " + s);
+    }
+
+    /** Updates the one that is behind from its own sheet. */
+    static void update() throws Exception {
+        need(30, "the extension that is behind", () -> press(t -> t.startsWith("Notebook") && !t.contains("업데이트 제외"), false));
+        press(10, "업데이트");
+    }
+}
