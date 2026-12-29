@@ -86,7 +86,13 @@ final class Phone {
         ui.setServiceInfo(i);
     }
 
-    static String text(AccessibilityNodeInfo n) { return ((n.getText() == null ? "" : n.getText()) + " " + (n.getContentDescription() == null ? "" : n.getContentDescription())).replaceAll("\\s+", " ").trim(); }
+    /** Without the characters that keep a word on one line. A view often says the same twice. */
+    static String text(AccessibilityNodeInfo n) {
+        String a = plain(n.getText()), b = plain(n.getContentDescription());
+        return b.isEmpty() || a.equals(b) ? a : a.isEmpty() ? b : a + " " + b;
+    }
+
+    private static String plain(CharSequence s) { return s == null ? "" : s.toString().replace("\u2060", "").replaceAll("\\s+", " ").trim(); }
 
     static String screen() {
         StringBuilder s = new StringBuilder("on the screen: ");
@@ -168,7 +174,7 @@ final class Phone {
 
     /** Updates the one that is behind from its own sheet. */
     static void update() throws Exception {
-        need(30, "the extension that is behind", () -> press(t -> t.startsWith("Notebook") && !t.contains("업데이트 제외"), false));
+        need(30, "the extension that is behind", () -> press(t -> t.startsWith("Notebook") && t.contains("버전") && !t.contains("업데이트 제외"), false));
         press(10, "업데이트");
     }
 }
