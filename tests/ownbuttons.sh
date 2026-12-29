@@ -19,7 +19,7 @@ told() { said | grep -qi "${new:0:7}"; }; until_ 10 told && ok "and SillyTavern 
 is "the other is as it was" "$(is_new Own-Two && echo new || echo old)" old
 sleep 4; is "the page was not loaded again under the user's hands" "$(js 'String(window.stays)')" 1; until_ 20 shows Own-One false && ok "nothing new for it any more" || bad "still an update"
 js "$(B Own-Edited).click()" >/dev/null; why=; why() { why=$(js '[...document.querySelectorAll(".toast-error .toast-message")].map(x=>x.innerText).join(" | ")'); [ -n "$why" ]; }; until_ 60 why
-case "$why" in ""|*"Internal Server Error"*) bad "nothing said: '$why'; toasts: $(said)";; *) ok "why one changed by hand is not renewed: $why";; esac; is "it is as it was" "$(sh_ "tail -1 $X/Own-Edited/dist/index.js")" "// mine"; shot ownbuttons-edited
+case "$why" in ""|*"Internal Server Error"*) bad "nothing said: '$why'; toasts: $(said)";; *) ok "why one changed by hand is not renewed: $why";; esac; is "it is as it was" "$(sh_ "tail -c 8 $X/Own-Edited/dist/index.js")" "// mine"; shot ownbuttons-edited
 all_() { js 'const b=[...document.querySelectorAll(".extensions_toolbar button")].find(x=>/Update all|모두|전체/.test(x.textContent));b?.click();String(b?.textContent)'; }; echo "  $(all_)"; until_ 90 is_new Own-Two && ok "all at once: the other one too" || bad "not renewed: $(said)"
 is "a file that the user has put into it is still there" "$(sh_ "cat $X/Own-Two/mine.txt")" mine
 again() { js_is st 'String(window.stays)' undefined; }; until_ 90 again && until_ 60 there && ok "SillyTavern loads its page again after that" || bad "the page stays"
