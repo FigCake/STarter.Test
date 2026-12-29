@@ -17,7 +17,13 @@ const on = async () => {
     if (!await until(40, () => fs.existsSync(ROOT + '\\panel.json'))) throw Error('the launcher does not start');
     const p = JSON.parse(fs.readFileSync(ROOT + '\\panel.json')); g = await b.newPage({ viewport: { width: 1000, height: 800 }, locale: 'ko-KR' }); g.on('pageerror', e => er.push(e.message)); await g.goto(`http://${p.Host}/#${p.Token}`); await wait(1000);
 };
-const quit = async () => { const no = await g.evaluate(() => call('quit', {}).then(() => '', e => e.message)).catch(() => ''); if (no) console.log('  refused: ' + no); await g.close(); const gone = await until(40, () => !ps(`(Get-Process STarter,trial -ErrorAction SilentlyContinue).Id`)); await wait(500); return gone && !nodes().length; };
+const now_ = () => g.evaluate(() => ({ busy: S.busy, quiet: S.quiet, step: S.step, running: S.running, notice: S.notice, error: S.error, also: S.also })).catch(e => e.message);
+// The launcher does not end while it works, for example on an automatic backup. So: until nothing is on, and then once.
+const quit = async (most = 120) => {
+    let no = 'not asked';
+    if (!await until(most, async () => { if (await g.evaluate(() => poll().then(() => !!S.busy)).catch(() => false)) return false; no = await g.evaluate(() => call('quit', {}).then(() => '', e => e.message)).catch(() => ''); return !/다른 작업/.test(no); })) console.log('  still at work after ' + most + ' s: ' + JSON.stringify(await now_()));
+    if (no) console.log('  refused: ' + no); await g.close(); const gone = await until(40, () => !ps(`(Get-Process STarter,trial -ErrorAction SilentlyContinue).Id`)); await wait(500); return gone && !nodes().length;
+};
 const http = async (h, l) => fetch(`http://${h}:8000/version`, { signal: AbortSignal.timeout(4000), headers: l ? { Authorization: 'Basic ' + Buffer.from(l).toString('base64') } : {} }).then(r => r.status, () => 0);
 const FAKE = `const fs=require('fs'),v=process.argv,port=+v[v.indexOf('--port')+1],mode=fs.readFileSync('C:/t/mode.txt','utf8').trim(),chat=${JSON.stringify(CHAT)};
 fs.appendFileSync(chat,'\\nnew');fs.writeFileSync('C:/t/ran.txt',mode);
@@ -82,9 +88,19 @@ const pick = async () => {
     const press = id => `[void][U.W]::PostMessage([IntPtr](one '${id}' 'Button').Current.NativeWindowHandle,0xF5,[IntPtr]::Zero,[IntPtr]::Zero); for($i=0;$i -lt 30 -and $A::RootElement.FindFirst('Subtree',(by $A::NameProperty $title));$i++){Start-Sleep -Milliseconds 200}; if($i -lt 30){'pressed'}else{'still open ' + ((all) -join ' ')}`;
     const window_ = c => { const f = 'C:\\t\\window.ps1'; fs.writeFileSync(f, '\ufeff' + UIA + c); try { return execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', f], { encoding: 'utf8', timeout: 90000 }).trim(); } catch (e) { return 'ERROR ' + (e.stdout || '') + (e.stderr || e.message).slice(0, 500); } };
     const was = set().also, PICK = 'C:\\t\\고른 폴더 [1]'; fs.mkdirSync(PICK, { recursive: true }); await g.evaluate(() => go('back', 'full')); await wait(1500);
-    await g.click('#b-alsos button >> nth=0'); let w = window_(press(2)), r; await wait(1500); r = await st(); if (w !== 'pressed') console.log('PICTURE desktop ' + ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object Drawing.Bitmap $s.Width,$s.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $m=New-Object IO.MemoryStream; $b.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg); [Convert]::ToBase64String($m.ToArray())`)); ok('the window for a folder, closed again', w === 'pressed' && !r.error && set().also === was, [w, r, set().also]);
-    await g.click('#b-alsos button >> nth=0'); w = window_(`$e=one '1152' 'Edit'; [void][U.W]::SendMessage([IntPtr]$e.Current.NativeWindowHandle,0xC,[IntPtr]::Zero,'${PICK}'); Start-Sleep -Milliseconds 500; ` + press(1)); await wait(2000); r = await st(); ok('and with a folder chosen in it', w === 'pressed' && !r.error && set().also === PICK && (await g.textContent('#b-where')).includes(PICK), [w, r, set().also]);
-    ok('the launcher ends', await quit()); ok('no errors', !er.length, er);
+    // The choice is there when the launcher has stored it and is at rest again.
+    const settled = also => until(30, async () => { await g.evaluate(() => poll()); const x = await now_(); return !x.busy && set().also === also && (x.also || '') === (also || ''); });
+    await g.click('#b-alsos button >> nth=0'); let w = window_(press(2)), r; await settled(was); r = await st(); if (w !== 'pressed') console.log('PICTURE desktop ' + ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $s=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $b=New-Object Drawing.Bitmap $s.Width,$s.Height; [Drawing.Graphics]::FromImage($b).CopyFromScreen(0,0,0,0,$b.Size); $m=New-Object IO.MemoryStream; $b.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg); [Convert]::ToBase64String($m.ToArray())`)); ok('the window for a folder, closed again', w === 'pressed' && !r.error && set().also === was, [w, r, set().also]);
+    await g.click('#b-alsos button >> nth=0'); w = window_(`$e=one '1152' 'Edit'; [void][U.W]::SendMessage([IntPtr]$e.Current.NativeWindowHandle,0xC,[IntPtr]::Zero,'${PICK}'); Start-Sleep -Milliseconds 500; ` + press(1)); await settled(PICK); r = await st(); ok('and with a folder chosen in it', w === 'pressed' && !r.error && set().also === PICK && (await g.textContent('#b-where')).includes(PICK), [w, r, set().also]);
+    ok('the launcher ends', await quit());
+    // Again and again, the end right after a choice: nine more times.
+    for (let i = 2; i <= 10; i++) {
+        await on(); await rest(60); const dir = `C:\\t\\고른 폴더 ${i}`, before = set().also; fs.mkdirSync(dir, { recursive: true }); await g.evaluate(() => go('back', 'full')); await wait(500);
+        await g.click('#b-alsos button >> nth=0'); const c = window_(press(2)), kept = await settled(before);
+        await g.click('#b-alsos button >> nth=0'); const p = window_(`$e=one '1152' 'Edit'; [void][U.W]::SendMessage([IntPtr]$e.Current.NativeWindowHandle,0xC,[IntPtr]::Zero,'${dir}'); Start-Sleep -Milliseconds 500; ` + press(1)), there = await settled(dir), x = await now_(), end = await quit();
+        ok(`${i}: closed, chosen, and the launcher ends`, c === 'pressed' && kept && p === 'pressed' && there && end && set().also === dir, [c, kept, p, there, end, x, set().also]);
+    }
+    ok('no errors', !er.length, er);
 };
 (async () => {
     b = await chromium.launch({ channel: 'msedge' });
