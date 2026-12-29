@@ -13,9 +13,9 @@ if until_ 60 own_is 'String(!!document.querySelector("#b-make")&&!document.query
   picker() { sh_ "dumpsys window | grep -m1 mCurrentFocus" | grep -q documentsui; }; chosen() { ! picker || { tap "$(sh_ "basename $Z/*.zip")"; sleep 1; ! picker; }; } # the same name is on our own screen
   until_ 30 picker || bad "the phone does not ask which file"
   until_ 40 chosen || { bad "the file cannot be chosen"; texts; }
-  until_ 60 own_is 'String(!!document.querySelector("#b-list button"))' true && ok "it is in the list" || bad "not in the list"
-  own 'document.querySelector("#b-list button").click()' >/dev/null
-  own '(()=>{const b=[...document.querySelectorAll("#sheet button")].find(x=>x.textContent.includes("복원"));b.click();return b.textContent})()'
+  all_() { own_is 'String([...document.querySelectorAll("#u-acts button")].some(b=>b.checkVisibility()&&!b.disabled&&b.textContent.includes("복원")))' true; }
+  until_ 60 all_ && ok "what is in it is shown" || bad "it is not opened"; shot screens-box
+  own '(()=>{const b=[...document.querySelectorAll("#u-acts button")].find(x=>x.textContent.includes("복원"));b.click();return b.textContent})()'
   until_ 10 own_is 'String(document.querySelector("#ask").open)' true; own '(()=>{const b=document.querySelector("#ask-ok");b.click();return b.textContent})()'
   back() { [ "$(sh_ "cat '$C/1.jsonl'")" = "before the backup" ]; }
   until_ 120 back && ok "the chat is back" || bad "not restored: $(sh_ "cat '$C/1.jsonl'")"
