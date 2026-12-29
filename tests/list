@@ -26,4 +26,5 @@ stall | long | the internet stands still while SillyTavern is fetched for the fi
 extensions | full | where the extensions come from and whether there are newer versions; only to look at | FilesActivity Helper SettingsActivity pc/extensions pc/git pc/gogit pc/ui pc/core/host
 gate | full | a build that may change extensions: what was cut off is put in order before a start, and nothing is changed while SillyTavern starts or writes an answer | Right Mend Helper Keep Page MainActivity pc/gate pc/hosted pc/extensions pc/core/host
 buttons | full | a build that may change extensions: its buttons on the real screen, also without the internet | FilesActivity Right Helper Page MainActivity pc/ui pc/gate pc/actions pc/state pc/extensions pc/gogit
+ownbuttons | full | a build that may change extensions: the updates in SillyTavern's own list of extensions | Asks Helper Server boot.cjs MainActivity pc/asks pc/hosted pc/extensions pc/gate
 realphone | long | the tests for a real phone in Firebase, on a virtual one | realphone
