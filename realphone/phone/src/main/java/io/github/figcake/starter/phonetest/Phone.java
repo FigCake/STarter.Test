@@ -185,7 +185,7 @@ final class Phone {
         return "neither: " + head + " " + sum;
     }
 
-    static String left() throws IOException { return app("ls -d files/st/extension-work files/st/extension-recovery 2>/dev/null"); }
+    static String left() throws IOException { return app("ls -d files/st/extension-work/* files/st/extension-recovery/* files/st/extension-recovery/*/record.json 2>/dev/null"); }
 
     static void fresh() throws IOException {
         stop();

@@ -59,18 +59,18 @@ public class ButtonsTest {
         for (String wait : new String[]{"0", "20", "100", "400"}) {
             fresh(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
             extensions();
-            Thread killer = new Thread(() -> { try { app("p=\"$(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)\"; e=$((SECONDS+90)); while [ ! -e files/st/extension-recovery ] && [ $SECONDS -lt $e ]; do :; done; i=0; while [ $i -lt " + wait + " ]; do i=$((i+1)); done; kill -9 $p"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
+            Thread killer = new Thread(() -> { try { app("p=\"$(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)\"; e=$((SECONDS+90)); set -- files/st/extension-recovery/*/record.json; while [ ! -e \"$1\" ] && [ $SECONDS -lt $e ]; do set -- files/st/extension-recovery/*/record.json; done; i=0; while [ $i -lt " + wait + " ]; do i=$((i+1)); done; kill -9 $p"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
             killer.start();
             update();
             killer.join(120000);
-            boolean record = left().contains("extension-recovery");
+            boolean record = left().contains("record.json");
             if (record) during++;
             launch(); Phone.need(180, "SillyTavern runs after the end by force", Phone::up);
             String is = whole("Look-Behind");
             all.append(wait).append(" steps later: ").append(record ? "in the middle" : "before or after").append(", then ").append(is).append("; ");
             say(all.toString());
             assertTrue(is, is.equals("old") || is.equals("new"));
-            assertEquals("", app("ls -d files/st/extension-recovery 2>/dev/null"));
+            assertEquals("", app("ls files/st/extension-recovery 2>/dev/null"));
         }
         assertTrue("never in the middle of it: " + all, during > 0);
     }
