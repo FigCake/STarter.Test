@@ -18,7 +18,10 @@ js "window.stays=1;$(B Own-One).click()" >/dev/null; is_new() { [ "$(head_ "$1")
 told() { said | grep -qi "${new:0:7}"; }; until_ 10 told && ok "and SillyTavern says so" || bad "SillyTavern says: $(said)"; shot ownbuttons-one
 is "the other is as it was" "$(is_new Own-Two && echo new || echo old)" old
 sleep 4; is "the page was not loaded again under the user's hands" "$(js 'String(window.stays)')" 1; until_ 20 shows Own-One false && ok "nothing new for it any more" || bad "still an update"
+js 'window.asked=[];const f=window.fetch;window.fetch=async(...a)=>{const u=String(a[0]?.url??a[0]);if(!/extensions\/update/.test(u))return f(...a);const t=Date.now(),e={body:a[1]?.body};asked.push(e);try{const r=await f(...a);e.code=r.status;e.after=Date.now()-t;e.text=(await r.clone().text()).slice(0,300);return r}catch(x){e.error=String(x);throw x}};""' >/dev/null
+echo "  the button of the one changed by hand: $(js "String($(B Own-Edited)?.outerHTML)") visible $(js "String($(B Own-Edited)?.checkVisibility())")"
 js "$(B Own-Edited).click()" >/dev/null; why=; why() { why=$(js '[...document.querySelectorAll(".toast-error .toast-message")].map(x=>x.innerText).join(" | ")'); [ -n "$why" ]; }; until_ 60 why
+echo "  asked: $(js 'JSON.stringify(window.asked)')"
 case "$why" in ""|*"Internal Server Error"*) bad "nothing said: '$why'; toasts: $(said)";; *) ok "why one changed by hand is not renewed: $why";; esac; is "it is as it was" "$(sh_ "tail -1 $X/Own-Edited/index.js")" "// mine"; shot ownbuttons-edited
 all_() { js 'const b=[...document.querySelectorAll(".extensions_toolbar button")].find(x=>/Update all|모두|전체/.test(x.textContent));b?.click();String(b?.textContent)'; }; echo "  $(all_)"; until_ 90 is_new Own-Two && ok "all at once: the other one too" || bad "not renewed: $(said)"
 again() { js_is st 'String(window.stays)' undefined; }; until_ 90 again && until_ 60 there && ok "SillyTavern loads its page again after that" || bad "the page stays"
