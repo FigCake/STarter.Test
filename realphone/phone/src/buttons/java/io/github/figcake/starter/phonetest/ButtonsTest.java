@@ -54,7 +54,7 @@ public class ButtonsTest {
         for (String wait : new String[]{"0", "0.004", "0.012", "0.03"}) {
             fresh(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
             extensions();
-            Thread killer = new Thread(() -> { try { app("i=0; while [ ! -e files/st/extension-recovery ] && [ $i -lt 100000 ]; do i=$((i+1)); done; sleep " + wait + "; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
+            Thread killer = new Thread(() -> { try { app("e=$((SECONDS+90)); while [ ! -e files/st/extension-recovery ] && [ $SECONDS -lt $e ]; do :; done; sleep " + wait + "; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
             killer.start();
             update();
             killer.join(120000);

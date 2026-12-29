@@ -40,7 +40,7 @@ public class FullTest {
         fresh(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
         extensions();
         say("free: " + app(FILL + "fill 150000 a; free") + " KB");
-        Thread killer = new Thread(() -> { try { app(FILL + "i=0; while [ ! -e files/st/extension-recovery ] && [ $i -lt 100000 ]; do i=$((i+1)); done; fill 100 b; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
+        Thread killer = new Thread(() -> { try { app(FILL + "e=$((SECONDS+90)); while [ ! -e files/st/extension-recovery ] && [ $SECONDS -lt $e ]; do :; done; fill 100 b; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
         killer.start();
         update();
         killer.join(120000);

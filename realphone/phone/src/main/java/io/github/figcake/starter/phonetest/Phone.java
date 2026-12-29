@@ -137,7 +137,7 @@ final class Phone {
 
     // ---- the app ----
 
-    static boolean up() throws IOException { return app("p=$(cat files/st/ready 2>/dev/null); [ -n \"$p\" ] && pidof libnode.so >/dev/null && echo up").endsWith("up"); }
+    static boolean up() throws IOException { return app("grep -qE '^[0-9]+$' files/st/ready 2>/dev/null && pidof libnode.so >/dev/null && echo up").endsWith("up"); }
 
     static void stop() throws IOException { sh("am force-stop " + APP); }
 
@@ -174,7 +174,13 @@ final class Phone {
 
     /** Updates the one that is behind from its own sheet. */
     static void update() throws Exception {
-        need(30, "the extension that is behind", () -> press(t -> t.startsWith("Notebook") && t.contains("버전") && !t.contains("업데이트 제외"), false));
+        // the list may be drawn anew in the very moment it is pressed
+        need(60, "the sheet of the extension that is behind", () -> {
+            if (find("업데이트"::equals, true) != null) return true;
+            press(t -> t.startsWith("Notebook") && t.contains("버전") && !t.contains("업데이트 제외"), false);
+            SystemClock.sleep(700);
+            return false;
+        });
         press(10, "업데이트");
     }
 }
