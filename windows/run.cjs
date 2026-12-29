@@ -1,7 +1,7 @@
 // The launcher itself on a real Windows: SillyTavern on and off, other devices let in and kept out, and updates that go wrong.
 // The new version in here is made up: it does what mode.txt says. The other files belong to the real one.
 const { chromium } = require('playwright'), { execFileSync, spawn } = require('child_process'), fs = require('fs');
-const ROOT = 'C:\\t\\hm', BUTTONS = process.argv[2] === 'buttons', EXE = BUTTONS ? 'C:\\t\\wpack\\trial.exe' : 'C:\\t\\STarter.exe', CHAT = ROOT + '\\data\\default-user\\chats\\하린\\1.jsonl', wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, n = 0;
+const ROOT = 'C:\\t\\hm', BUTTONS = process.argv[2] === 'buttons', BOX = process.argv[2] === 'box', EXE = BUTTONS ? 'C:\\t\\wpack\\trial.exe' : 'C:\\t\\STarter.exe', CHAT = ROOT + '\\data\\default-user\\chats\\하린\\1.jsonl', wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, n = 0;
 const ok = (t, v, i = '') => { n++; if (v) console.log('OK   ' + t); else { bad++; console.log('BAD  ' + t, typeof i === 'string' ? i : JSON.stringify(i)); } };
 const ps = c => { try { return execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', c], { encoding: 'utf8', timeout: 90000 }).trim(); } catch (e) { return 'ERROR ' + (e.stderr || e.message).slice(0, 400); } };
 const nodes = () => ps(`(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ExecutablePath -like 'C:\\t\\*' } | ForEach-Object { "$($_.ProcessId)" }) -join ' '`).split(' ').filter(Boolean);
@@ -58,10 +58,29 @@ const buttons = async () => {
     await g.evaluate(() => go('plug', 'server')); await g.waitForSelector('#g-renew:visible'); await g.click('#g-renew'); r = await rest(); ok('the server plugin is new, and SillyTavern was off for it', git('-C', P, 'rev-parse', 'HEAD') === now && r.running && nodes().join() !== is.join() && asked.join() === 'plugin-renew', [r, asked]);
     ok('the launcher ends', await quit()); ok('no errors', !er.length, er);
 };
+// Backups that are opened, what is taken out of them, and what goes to other folders. SillyTavern runs meanwhile, as it does for a user.
+const box = async () => {
+    const U = ROOT + '\\data\\default-user\\', CARD = U + 'characters\\default_Seraphina.png', TALK = U + 'chats\\default_Seraphina\\별빛 이야기.jsonl', DL = ps(`(New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path`), ALSO = 'C:\\t\\다른 곳', list = d => { try { return fs.readdirSync(d); } catch { return []; } }, text = q => g.textContent(q), note = () => g.textContent('#note').catch(() => ''); console.log('  downloads: ' + (DL ? 'found' : 'none'));
+    const words = JSON.stringify({ user_name: '나', character_name: 'Seraphina', chat_metadata: { integrity: 'k1' } }) + '\n' + JSON.stringify({ name: 'Seraphina', is_user: false, mes: '안녕' }), idle = async () => { await wait(700); await g.waitForFunction(() => !S.busy, null, { timeout: 120000 }); await wait(500); };
+    ok('there is a character', fs.existsSync(CARD), list(U + 'characters')); fs.mkdirSync(U + 'chats\\default_Seraphina', { recursive: true }); fs.writeFileSync(TALK, words); const card = fs.readFileSync(CARD);
+    let r = await quit(); fs.mkdirSync(ALSO, { recursive: true }); change({ also: ALSO, autoUpdate: false }); await on(); r = await rest(); if (!r.running) r = await act('start'); ok('on', r.running, r);
+    await g.evaluate(() => go('back', 'full')); await idle(); ok('the second folder is shown', (await text('#b-where')).includes(ALSO), await text('#b-where')); await g.click('#b-make'); await idle();
+    const mine = list(ROOT + '\\backups').filter(f => /manual/.test(f)); ok('a backup, and the same in the second folder', mine.length === 1 && list(ALSO).length === 1 && fs.statSync(ALSO + '\\' + list(ALSO)[0]).size === fs.statSync(ROOT + '\\backups\\' + mine[0]).size, [mine, list(ALSO), await st()]);
+    fs.rmSync(CARD); fs.rmSync(TALK); await g.locator('#b-list .item').first().click(); await idle(); await g.waitForSelector('#u-list .one'); ok('what is gone is shown', await g.isChecked('#u-gone'), await text('#u-t'));
+    await g.locator('.one label', { hasText: 'Seraphina' }).first().click(); await g.click('#u-take'); await wait(400); await g.click('#out-ok'); await idle(); ok('the character and its chat are back, with SillyTavern on', fs.existsSync(CARD) && fs.readFileSync(CARD).equals(card) && read(TALK) === words && (await st()).running, [list(U + 'characters'), list(U + 'chats\\default_Seraphina'), await st()]);
+    const had = new Set(list(DL)); await g.locator('#u-acts button', { hasText: '내보내기' }).click(); await wait(400); await g.locator('.where').first().click(); await g.click('#out-ok'); await idle(); const out = list(DL).filter(f => !had.has(f) && f.endsWith('.zip')); ok('a whole backup in the downloads', out.length === 1, [out, await st()]);
+    fs.rmSync(CARD); fs.writeFileSync(TALK, 'changed later'); await g.click('#back'); await wait(400); await g.setInputFiles('#b-file', DL + '\\' + out[0]); await idle(); await g.waitForSelector('#u-acts button'); ok('the file is opened', /전체 복원/.test(await text('#u-acts')) && read(TALK) === 'changed later', await text('#u-acts'));
+    await g.locator('#u-acts button', { hasText: '전체 복원' }).click(); await wait(400); await g.click('#ask-ok'); r = await rest(); ok('all of it is restored', fs.existsSync(CARD) && read(TALK) === words && !r.error, [read(TALK), r]); ok('SillyTavern is on again', (await until(60, async () => (await st()).running)) && await http('127.0.0.1') === 200, await st());
+    ok('nothing is left over', !list(ROOT + '\\incoming').some(f => f.endsWith('.part')) && !fs.existsSync(ROOT + '\\data.old') && !fs.existsSync(ROOT + '\\data.new'), [list(ROOT + '\\incoming'), list(ROOT)]);
+    // The second folder is gone, like a USB stick that has been taken out.
+    await quit(); change({ also: 'Q:\\USB' }); await on(); await rest(); const n0 = list(ROOT + '\\backups').filter(f => /manual/.test(f)).length; await g.evaluate(() => go('back', 'full')); await idle(); await g.click('#b-make'); await idle(); r = await st(); console.log('  ' + (r.notice || r.error)); ok('without the second folder there is still a backup, and it is said', list(ROOT + '\\backups').filter(f => /manual/.test(f)).length === n0 + 1 && (r.notice + r.error + r.shown).length > 0, r);
+    ok('the launcher ends', await quit()); ok('no errors', !er.length, er);
+};
 (async () => {
     b = await chromium.launch({ channel: 'msedge' });
     try {
         console.log('== a new installation, on and off'); await on(); await g.click('#install'); let r = await rest(600); ok('SillyTavern is installed and runs', r.running && await http('127.0.0.1') === 200, r); NEW = set().current; console.log('  version ' + NEW);
+        if (BOX) { console.log('== backups that are opened'); await box(); throw null; }
         if (BUTTONS) { console.log('== the buttons of a build for tests'); await buttons(); throw null; }
         for (let i = 0; i < 3; i++) { r = await act('stop'); ok(`off (${r.took})`, !r.running && !r.remains && !r.error && !nodes().length && await http('127.0.0.1') === 0, r); r = await act('start'); ok(`on (${r.took})`, r.running && !r.error && await http('127.0.0.1') === 200, r); }
         for (let i = 1; i < 5; i++) {
