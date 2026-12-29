@@ -1,7 +1,7 @@
 // The launcher itself on a real Windows: SillyTavern on and off, other devices let in and kept out, and updates that go wrong.
 // The new version in here is made up: it does what mode.txt says. The other files belong to the real one.
 const { chromium } = require('playwright'), { execFileSync, spawn } = require('child_process'), fs = require('fs');
-const ROOT = 'C:\\t\\hm', EXE = 'C:\\t\\STarter.exe', CHAT = ROOT + '\\data\\default-user\\chats\\하린\\1.jsonl', wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, n = 0;
+const ROOT = 'C:\\t\\hm', BUTTONS = process.argv[2] === 'buttons', EXE = BUTTONS ? 'C:\\t\\wpack\\trial.exe' : 'C:\\t\\STarter.exe', CHAT = ROOT + '\\data\\default-user\\chats\\하린\\1.jsonl', wait = ms => new Promise(r => setTimeout(r, ms)); let bad = 0, n = 0;
 const ok = (t, v, i = '') => { n++; if (v) console.log('OK   ' + t); else { bad++; console.log('BAD  ' + t, typeof i === 'string' ? i : JSON.stringify(i)); } };
 const ps = c => { try { return execFileSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', c], { encoding: 'utf8', timeout: 90000 }).trim(); } catch (e) { return 'ERROR ' + (e.stderr || e.message).slice(0, 400); } };
 const nodes = () => ps(`(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.ExecutablePath -like 'C:\\t\\*' } | ForEach-Object { "$($_.ProcessId)" }) -join ' '`).split(' ').filter(Boolean);
@@ -17,7 +17,7 @@ const on = async () => {
     if (!await until(40, () => fs.existsSync(ROOT + '\\panel.json'))) throw Error('the launcher does not start');
     const p = JSON.parse(fs.readFileSync(ROOT + '\\panel.json')); g = await b.newPage({ viewport: { width: 1000, height: 800 }, locale: 'ko-KR' }); g.on('pageerror', e => er.push(e.message)); await g.goto(`http://${p.Host}/#${p.Token}`); await wait(1000);
 };
-const quit = async () => { const no = await g.evaluate(() => call('quit', {}).then(() => '', e => e.message)).catch(() => ''); if (no) console.log('  refused: ' + no); await g.close(); const gone = await until(40, () => !ps(`(Get-Process STarter -ErrorAction SilentlyContinue).Id`)); await wait(500); return gone && !nodes().length; };
+const quit = async () => { const no = await g.evaluate(() => call('quit', {}).then(() => '', e => e.message)).catch(() => ''); if (no) console.log('  refused: ' + no); await g.close(); const gone = await until(40, () => !ps(`(Get-Process STarter,trial -ErrorAction SilentlyContinue).Id`)); await wait(500); return gone && !nodes().length; };
 const http = async (h, l) => fetch(`http://${h}:8000/version`, { signal: AbortSignal.timeout(4000), headers: l ? { Authorization: 'Basic ' + Buffer.from(l).toString('base64') } : {} }).then(r => r.status, () => 0);
 const FAKE = `const fs=require('fs'),v=process.argv,port=+v[v.indexOf('--port')+1],mode=fs.readFileSync('C:/t/mode.txt','utf8').trim(),chat=${JSON.stringify(CHAT)};
 fs.appendFileSync(chat,'\\nnew');fs.writeFileSync('C:/t/ran.txt',mode);
@@ -26,10 +26,30 @@ if(mode==='broken')setTimeout(end,300);else{const t=setInterval(()=>{if(!fs.exis
 const fake = (v, mode) => { fs.mkdirSync(app(v), { recursive: true }); fs.writeFileSync(app(v) + '\\server.js', FAKE); fs.writeFileSync(app(v) + '\\package.json', '{"type":"commonjs","version":"' + v + '"}'); fs.writeFileSync(app(v) + '\\.ready', read(app(OLD) + '\\.ready')); fs.writeFileSync('C:\\t\\mode.txt', mode); fs.rmSync('C:\\t\\ran.txt', { force: true }); fs.rmSync('C:\\t\\go.txt', { force: true }); };
 const chat = () => { fs.mkdirSync(CHAT.replace(/\\[^\\]*$/, ''), { recursive: true }); fs.writeFileSync(CHAT, 'before'); };
 const OLD = '1.20.0'; let NEW;
+// The buttons of a build that may change extensions. It switches SillyTavern off only after the user has said so and only when something is new.
+const buttons = async () => {
+    const X = ROOT + '\\data\\default-user\\extensions\\', own = ROOT + '\\git\\cmd\\git.exe', git = (...a) => execFileSync(fs.existsSync(own) ? own : 'git', a, { encoding: 'utf8', timeout: 90000 }).trim(); console.log('  Git: ' + fs.existsSync(own));
+    for (const x of ['Look-1', 'Look-2', 'Look-Edited']) git('clone', '-q', 'https://github.com/SillyTavern/Extension-Notebook', X + x);
+    const now = git('-C', X + 'Look-1', 'rev-parse', 'HEAD'), at = x => git('-C', X + x, 'rev-parse', 'HEAD'), back = () => ['Look-1', 'Look-2'].forEach(x => git('-C', X + x, 'reset', '-q', '--hard', 'HEAD~1')); back(); fs.appendFileSync(X + 'Look-Edited\\manifest.json', '\n// mine'); fs.writeFileSync(X + 'Look-1\\notes.txt', 'mine');
+    const sum = () => g.textContent('#f-done > p'), done = async () => { await g.waitForFunction(() => !S.busy && document.querySelector('#f-done').checkVisibility(), null, { timeout: 180000 }); return st(); };
+    await g.evaluate(() => go('plug', 'from')); await g.waitForSelector('#f-list .item'); await g.click('#f-look'); await g.waitForSelector('#f-renew:visible', { timeout: 120000 }); ok('how many', /2개/.test(await g.textContent('#f-renew')), await g.textContent('#f-renew'));
+    let was = nodes(), r; await g.click('#f-renew'); await g.click('#ask-no'); await wait(1500); ok('no is no', nodes().join() === was.join() && at('Look-1') !== now);
+    await g.click('#f-renew'); await g.click('#ask-ok'); r = await done(); ok('both are new', await sum() === '완료 2개' && at('Look-1') === now && at('Look-2') === now, [await sum(), r]); ok('what the user has put there and changed is as it was', read(X + 'Look-1\\notes.txt') === 'mine' && /mine$/.test(read(X + 'Look-Edited\\manifest.json')));
+    let is = nodes(); ok('SillyTavern was off for it, and is on again', r.running && is.length === 1 && is[0] !== was[0] && await http('127.0.0.1') === 200, [was, is, r]);
+    const one = async () => { await g.locator('#f-list .item', { hasText: 'Notebook' }).first().click(); await g.locator('#sh-b button', { hasText: '업데이트' }).click(); }; await one(); await g.click('#ask-ok'); await wait(800); await done(); ok('nothing new, so it goes on running', await sum() === '최신 1개' && nodes().join() === is.join(), [await sum(), is, nodes()]);
+    r = await act('stop'); back(); await g.click('#f-look'); await g.waitForSelector('#f-renew:visible', { timeout: 120000 }); await g.click('#f-renew'); await wait(800); r = await done(); ok('it was off, and stays off', await sum() === '완료 2개' && !r.running && !nodes().length, [await sum(), r]);
+    // A program that holds a file of one of them: that one stays whole, and works again afterwards.
+    back(); await g.click('#f-look'); await g.waitForSelector('#f-renew:visible', { timeout: 120000 }); await wait(1000); const old = at('Look-2');
+    const hold = spawn('powershell', ['-NoProfile', '-Command', `$f=[IO.File]::Open('${X}Look-2\\manifest.json','Open','Read','Read'); 'held'; Start-Sleep 600`], { stdio: ['ignore', 'pipe', 'ignore'] }); await new Promise(y => hold.stdout.once('data', y));
+    await g.click('#f-renew'); await wait(800); await done(); console.log('  ' + (await g.innerText('#f-done')).replace(/\n+/g, ' | ')); ok('one is held by another program', /완료 1개, 실패 1개/.test(await sum()) && at('Look-1') === now && at('Look-2') === old, [await sum(), at('Look-2') === old]);
+    hold.kill(); await wait(800); await g.click('#f-done .main'); await wait(800); await done(); ok('only that one, again', await sum() === '완료 1개' && at('Look-2') === now, await sum());
+    ok('nothing is left over', !fs.existsSync(ROOT + '\\extension-work') && !fs.existsSync(ROOT + '\\extension-recovery')); r = await act('start'); ok('on again', r.running, r); ok('the launcher ends', await quit()); ok('no errors', !er.length, er);
+};
 (async () => {
     b = await chromium.launch({ channel: 'msedge' });
     try {
         console.log('== a new installation, on and off'); await on(); await g.click('#install'); let r = await rest(600); ok('SillyTavern is installed and runs', r.running && await http('127.0.0.1') === 200, r); NEW = set().current; console.log('  version ' + NEW);
+        if (BUTTONS) { console.log('== the buttons of a build for tests'); await buttons(); throw null; }
         for (let i = 0; i < 3; i++) { r = await act('stop'); ok(`off (${r.took})`, !r.running && !r.remains && !r.error && !nodes().length && await http('127.0.0.1') === 0, r); r = await act('start'); ok(`on (${r.took})`, r.running && !r.error && await http('127.0.0.1') === 200, r); }
         for (let i = 1; i < 5; i++) {
             const before = nodes(), fresh = () => g.evaluate(() => call('state', {})); ps(`Stop-Process -Id ${before.join(',')} -Force`); let early = '-';
@@ -62,7 +82,7 @@ const OLD = '1.20.0'; let NEW;
 
         console.log('== and an update that works'); await quit(); chat(); change({ current: OLD, previous: '1.19.0', autoUpdate: false }); fs.rmSync('C:\\t\\ran.txt', { force: true }); await on(); await rest(); await act('stop'); r = await act('update'); s = set(); console.log('  ' + r.notice); ok('the new one runs', r.running && s.current === NEW && s.previous === OLD, [r, s.current, s.previous]); ok('only the one before the last is gone', !has('1.19.0') && has(OLD) && has(NEW));
         ok('no errors', !er.length, er);
-    } catch (e) { ok('to the end', false, e.stack.slice(0, 700)); }
+    } catch (e) { if (e) ok('to the end', false, e.stack.slice(0, 700)); }
     if (bad) { try { console.log(`PICTURE end ` + (await g.screenshot({ type: 'jpeg', quality: 60 })).toString('base64')); } catch {} console.log(read(ROOT + '\\logs\\launcher.log').split('\n').filter(l => /런처/.test(l)).slice(-40).join('\n')); }
     ps(`Get-Process | Where-Object { $_.Path -like 'C:\\t\\*' } | Stop-Process -Force`); console.log(`${n - bad}/${n}`); process.exit(bad ? 1 : 0);
 })();
