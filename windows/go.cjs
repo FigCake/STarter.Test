@@ -1,6 +1,7 @@
 // The Go tests of the project, built elsewhere, on a real Windows. Four at a time, each in its own folder of the project.
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), P = process.argv[2];
 const list = fs.readFileSync(P + '/list', 'utf8').trim().split('\n').map(l => l.trim().split(' ')); let bad = 0;
-const one = ([n, d]) => new Promise(y => { const t = Date.now(), cwd = path.join(P, 'pc', d); fs.mkdirSync(cwd, { recursive: true }); let o = ''; const c = spawn(path.resolve(P, 't', n + '.exe'), ['-test.timeout=200s', '-test.v'], { cwd }); c.stdout.on('data', x => o += x); c.stderr.on('data', x => o += x);
+const one = ([n, d]) => new Promise(y => { const t = Date.now(), cwd = path.join(P, 'pc', d); fs.mkdirSync(cwd, { recursive: true }); let o = ''; const c = spawn(path.resolve(P, 't', n + '.exe'), ['-test.timeout=200s', '-test.skip=^TestChoosingAFolder$', // it would open the real window; run.cjs box does that
+        '-test.v'], { cwd }); c.stdout.on('data', x => o += x); c.stderr.on('data', x => o += x);
     c.on('close', r => { const c = w => (o.match(new RegExp('^--- ' + w, 'gm')) || []).length, s = `${n} ${((Date.now() - t) / 1000).toFixed(0)} s, passed ${c('PASS')}, skipped ${c('SKIP')}, failed ${c('FAIL')}`; if (!r) console.log('OK   ' + s); else { bad++; console.log('BAD  ' + s); const L = o.split('\n'); L.forEach((l, i) => /^\s*--- FAIL|^panic/.test(l) && console.log('     ' + L.slice(Math.max(0, i - 6), i + 1).map(x => x.slice(0, 300)).join('\n     '))); } y(); }); });
 (async () => { const q = [...list]; await Promise.all([1, 2, 3, 4].map(async () => { while (q.length) await one(q.shift()); })); console.log(`${list.length - bad}/${list.length} packages`); process.exit(bad ? 1 : 0); })();
