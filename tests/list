@@ -24,3 +24,4 @@ pages | long | the page made and taken away at every moment of loading, without 
 render | full | the part of WebView that draws the page dies, also while the screen is closed | Page MainActivity Web
 stall | long | the internet stands still while SillyTavern is fetched for the first time | Installer Feed Keep
 extensions | full | where the extensions come from and whether there are newer versions; only to look at | FilesActivity Helper SettingsActivity pc/extensions pc/git pc/gogit pc/ui pc/core/host
+gate | full | a build that may change extensions: what was cut off is put in order before a start, and nothing is changed while SillyTavern starts or writes an answer | Right Mend Helper Keep Page MainActivity pc/gate pc/hosted pc/extensions pc/core/host
