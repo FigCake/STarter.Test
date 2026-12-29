@@ -53,12 +53,14 @@ public class ButtonsTest {
     @Test public void t5_plain_page() throws Exception {
         sh("am start -n io.github.figcake.starter.phonetest/.Plain");
         need(30, "the plain page", () -> sees("plain one"));
-        android.os.SystemClock.sleep(1000);
-        say("WebView " + sh("dumpsys webviewupdate | grep -m 1 'Current WebView package'"));
-        boolean told = press("plain one"::equals, true, false);
-        say("a plain page, as an aid for the blind does: " + told + ", " + (until(6, () -> sees("heard")) ? "works" : "nothing happens"));
-        if (!sees("heard")) { press("plain one"::equals, true, true); say("with a finger: " + (until(6, () -> sees("heard")) ? "works" : "nothing happens")); }
-        say(screen());
+        android.os.SystemClock.sleep(1500);
+        say(sh("dumpsys webviewupdate | grep -m 1 'Current WebView package'"));
+        for (boolean finger : new boolean[]{false, true, false}) {
+            sh("logcat -c");
+            boolean told = press("plain one"::equals, true, finger);
+            android.os.SystemClock.sleep(4000);
+            say("a plain page, " + (finger ? "with a finger: " : "as an aid for the blind does: ") + told + ", " + sh("logcat -d -s PlainPage -v raw | grep page:").replace('\n', ';'));
+        }
     }
 
     private static String heard() throws Exception { return until(6, () -> sees("멈추기") || sees("변경 감지")) ? "works" : "nothing happens"; }
