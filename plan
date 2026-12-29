@@ -1,2 +1,4 @@
 # name | settings | tests
-realphone | KIND=google_apis MODE=full | realphone
+versions | KIND=google_apis MODE=full | damaged broken chat screens
+runtime | KIND=google_apis MODE=runtime | runtime
+extensions-1 | KIND=google_apis MODE=full | extensions screens
