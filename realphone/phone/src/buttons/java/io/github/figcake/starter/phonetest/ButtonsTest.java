@@ -59,18 +59,19 @@ public class ButtonsTest {
         for (String wait : new String[]{"0", "20", "100", "400"}) {
             fresh(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
             extensions();
-            Thread killer = new Thread(() -> { try { app("p=\"$(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)\"; e=$((SECONDS+90)); set -- files/st/extension-recovery/*/record.json; while [ ! -e \"$1\" ] && [ $SECONDS -lt $e ]; do set -- files/st/extension-recovery/*/record.json; done; i=0; while [ $i -lt " + wait + " ]; do i=$((i+1)); done; kill -9 $p"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
+            Thread killer = new Thread(() -> { try { app("p=\"$(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)\"; e=$((SECONDS+90)); " + MOVING + " i=0; while [ $i -lt " + wait + " ]; do i=$((i+1)); done; kill -9 $p"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
             killer.start();
             update();
             killer.join(120000);
-            boolean record = left().contains("record.json");
+            String was = left();
+            boolean record = was.contains("being moved");
             if (record) during++;
             launch(); Phone.need(180, "SillyTavern runs after the end by force", Phone::up);
             String is = whole("Look-Behind");
-            all.append(wait).append(" steps later: ").append(record ? "in the middle" : "before or after").append(", then ").append(is).append("; ");
+            all.append(wait).append(" steps later: ").append(record ? was.replaceAll("\\s+", " ") : "before or after").append(", then ").append(is).append("; ");
             say(all.toString());
             assertTrue(is, is.equals("old") || is.equals("new"));
-            assertEquals("", app("ls files/st/extension-recovery 2>/dev/null"));
+            assertEquals("", left().contains("being moved") ? left() : "");
         }
         assertTrue("never in the middle of it: " + all, during > 0);
     }

@@ -43,12 +43,12 @@ public class FullTest {
         fresh(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
         extensions();
         say("free: " + app(FILL + "fill 150000 a; free") + " KB");
-        Thread killer = new Thread(() -> { try { app(FILL + "e=$((SECONDS+90)); set -- files/st/extension-recovery/*/record.json; while [ ! -e \"$1\" ] && [ $SECONDS -lt $e ]; do set -- files/st/extension-recovery/*/record.json; done; kill -STOP $(pidof libstarter.so); fill 100 b; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
+        Thread killer = new Thread(() -> { try { app(FILL + "e=$((SECONDS+90)); " + MOVING + " kill -STOP $(pidof libstarter.so); fill 100 b; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
         killer.start();
         update();
         killer.join(120000);
         say("ended with " + app(FILL + "free") + " KB free, record: " + left() + ", the extension: " + whole("Look-Behind"));
-        assertTrue("not in the middle of it", left().contains("record.json"));
+        assertTrue("not in the middle of it", left().contains("being moved"));
         launch();
         boolean on = until(90, () -> up() || sees("문제가 생겼어요") || sees("되돌리지 못해서")) && up();
         String is = whole("Look-Behind");
@@ -59,6 +59,6 @@ public class FullTest {
         is = whole("Look-Behind");
         say("with room again: " + is);
         assertTrue(is, is.equals("old") || is.equals("new"));
-        assertEquals("", app("ls files/st/extension-recovery 2>/dev/null"));
+        assertEquals("", left().contains("being moved") ? left() : "");
     }
 }

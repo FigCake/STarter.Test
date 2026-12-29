@@ -185,7 +185,13 @@ final class Phone {
         return "neither: " + head + " " + sum;
     }
 
-    static String left() throws IOException { return app("ls -d files/st/extension-work/* files/st/extension-recovery/* files/st/extension-recovery/*/record.json 2>/dev/null"); }
+/** Waits, up to $e, until the record of a replacement says that something is being moved. mksh reads the file by itself, which is quick enough for it. */
+    static final String MOVING = "while [ $SECONDS -lt $e ]; do set -- files/st/extension-recovery/*/record.json; [ -e \"$1\" ] || continue; r=$(<$1); case \"$r\" in *'\"stage\": \"ready\"'*|'') ;; *) break ;; esac; done 2>/dev/null; ";
+
+    /** What is left of a replacement. A record from before anything was moved is of no account: the app deletes it when the extensions are opened again. */
+    static String left() throws IOException {
+        return app("ls -d files/st/extension-work/* files/st/extension-recovery/* 2>/dev/null; for f in files/st/extension-recovery/*/record.json; do [ -e $f ] && s=$(grep -o '\"stage\": \"[a-z]*\"' $f) && case \"$s\" in *moving*|*placing*|*checking*|*stuck*) echo \"being moved, $s, $(ls -d ${f%/*}/old 2>/dev/null | wc -l) put aside\" ;; *) echo \"$s\" ;; esac; done");
+    }
 
     static void fresh() throws IOException {
         stop();
