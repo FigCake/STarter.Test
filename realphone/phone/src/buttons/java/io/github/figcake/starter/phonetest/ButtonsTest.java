@@ -49,6 +49,18 @@ public class ButtonsTest {
         if (open) { android.os.SystemClock.sleep(500); say("closed: " + press("닫기"::equals, true, true)); android.os.SystemClock.sleep(1500); }
     }
 
+    /** The same on a page that has nothing of STarter. */
+    @Test public void t5_plain_page() throws Exception {
+        sh("am start -n io.github.figcake.starter.phonetest/.Plain");
+        need(30, "the plain page", () -> sees("plain one"));
+        android.os.SystemClock.sleep(1000);
+        say("WebView " + sh("dumpsys webviewupdate | grep -m 1 'Current WebView package'"));
+        boolean told = press("plain one"::equals, true, false);
+        say("a plain page, as an aid for the blind does: " + told + ", " + (until(6, () -> sees("heard")) ? "works" : "nothing happens"));
+        if (!sees("heard")) { press("plain one"::equals, true, true); say("with a finger: " + (until(6, () -> sees("heard")) ? "works" : "nothing happens")); }
+        say(screen());
+    }
+
     private static String heard() throws Exception { return until(6, () -> sees("멈추기") || sees("변경 감지")) ? "works" : "nothing happens"; }
 
     @Test public void t3_install_several() throws Exception {
