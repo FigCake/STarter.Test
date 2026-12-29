@@ -1,2 +1,2 @@
 # name | settings | tests
-plain | KIND=google_apis MODE=full WHAT=buttons ONLY=ButtonsTest#t5_plain_page | realphone
+plain | KIND=google_apis MODE=full WHAT=buttons ONLY=PlainTest | realphone
