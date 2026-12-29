@@ -3,6 +3,8 @@ package io.github.figcake.starter.phonetest;
 import static io.github.figcake.starter.phonetest.Phone.*;
 import static org.junit.Assert.*;
 
+import android.view.accessibility.AccessibilityNodeInfo;
+
 import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runners.MethodSorters;
@@ -18,7 +20,8 @@ public class ButtonsTest {
         String edited = app("md5sum " + X + "/Look-Edited/README.md");
         extensions();
         assertFalse("an update before a look", sees("개 업데이트"));
-        press("변경 확인"::equals, true, false);
+        for (AccessibilityNodeInfo n : nodes()) if ("변경 확인".equals(text(n))) say(n.getClassName() + (n.isClickable() ? " can be pressed" : "") + " " + n.getActionList());
+        say("told: " + press("변경 확인"::equals, true, false));
         say("pressed as an aid for the blind does: " + (until(8, () -> sees("멈추기") || sees("변경 감지") || sees("개 업데이트")) ? "works" : "nothing happens"));
         if (!sees("멈추기") && !sees("변경 감지")) press(20, "변경 확인");
         press(90, "변경된 확장 1개 업데이트");
@@ -53,18 +56,18 @@ public class ButtonsTest {
         Installed.first();
         StringBuilder all = new StringBuilder();
         int during = 0;
-        for (String wait : new String[]{"0", "0.004", "0.012", "0.03"}) {
+        for (String wait : new String[]{"0", "20", "100", "400"}) {
             fresh(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
             extensions();
-            Thread killer = new Thread(() -> { try { app("e=$((SECONDS+90)); while [ ! -e files/st/extension-recovery ] && [ $SECONDS -lt $e ]; do :; done; sleep " + wait + "; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
+            Thread killer = new Thread(() -> { try { app("p=\"$(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)\"; e=$((SECONDS+90)); while [ ! -e files/st/extension-recovery ] && [ $SECONDS -lt $e ]; do :; done; i=0; while [ $i -lt " + wait + " ]; do i=$((i+1)); done; kill -9 $p"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
             killer.start();
             update();
             killer.join(120000);
-            boolean record = !left().isEmpty();
+            boolean record = left().contains("extension-recovery");
             if (record) during++;
             launch(); Phone.need(180, "SillyTavern runs after the end by force", Phone::up);
             String is = whole("Look-Behind");
-            all.append(wait).append(" s: ").append(record ? "in the middle" : "before or after").append(", then ").append(is).append("; ");
+            all.append(wait).append(" steps later: ").append(record ? "in the middle" : "before or after").append(", then ").append(is).append("; ");
             say(all.toString());
             assertTrue(is, is.equals("old") || is.equals("new"));
             assertEquals("", app("ls -d files/st/extension-recovery 2>/dev/null"));
