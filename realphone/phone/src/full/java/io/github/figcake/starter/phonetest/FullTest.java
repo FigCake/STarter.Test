@@ -28,8 +28,11 @@ public class FullTest {
         say(screen());
         assertEquals("old", whole("Look-Behind"));
         app("rm -f files/fill-*");
-        press(20, "실패한 1개 다시 하기");
-        Phone.need(120, "again, with room", () -> sees("완료 1개"));
+        Phone.need(60, "room", () -> Long.parseLong(app(FILL + "free")) > 500000); // the file system takes its time
+        int n = 0;
+        for (; n < 5 && !sees("완료 1개"); n++) { press(20, "실패한 1개 다시 하기"); until(25, () -> sees("완료 1개")); }
+        say("pressed again " + n + " times: " + screen());
+        assertTrue("again, with room", sees("완료 1개"));
         assertEquals("new", whole("Look-Behind"));
         assertEquals("", left());
     }
@@ -40,11 +43,12 @@ public class FullTest {
         fresh(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
         extensions();
         say("free: " + app(FILL + "fill 150000 a; free") + " KB");
-        Thread killer = new Thread(() -> { try { app(FILL + "e=$((SECONDS+90)); while [ ! -e files/st/extension-recovery ] && [ $SECONDS -lt $e ]; do :; done; fill 100 b; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
+        Thread killer = new Thread(() -> { try { app(FILL + "e=$((SECONDS+90)); while [ ! -e files/st/extension-recovery ] && [ $SECONDS -lt $e ]; do :; done; kill -STOP $(pidof libstarter.so); fill 100 b; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
         killer.start();
         update();
         killer.join(120000);
         say("ended with " + app(FILL + "free") + " KB free, record: " + left() + ", the extension: " + whole("Look-Behind"));
+        assertTrue("not in the middle of it", left().contains("extension-recovery"));
         launch();
         boolean on = until(90, () -> up() || sees("문제가 생겼어요") || sees("되돌리지 못해서")) && up();
         String is = whole("Look-Behind");
