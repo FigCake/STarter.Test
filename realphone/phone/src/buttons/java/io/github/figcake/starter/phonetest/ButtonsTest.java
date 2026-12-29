@@ -23,6 +23,7 @@ public class ButtonsTest {
         for (AccessibilityNodeInfo n : nodes()) if ("변경 확인".equals(text(n))) say(n.getClassName() + (n.isClickable() ? " can be pressed" : "") + " " + n.getActionList());
         say("told: " + press("변경 확인"::equals, true, false));
         say("pressed as an aid for the blind does: " + (until(8, () -> sees("멈추기") || sees("변경 감지") || sees("개 업데이트")) ? "works" : "nothing happens"));
+        if (!sees("멈추기") && !sees("변경 감지")) aid();
         if (!sees("멈추기") && !sees("변경 감지")) press(20, "변경 확인");
         press(90, "변경된 확장 1개 업데이트");
         Phone.need(120, "the result", () -> sees("완료 1개"));
@@ -33,6 +34,22 @@ public class ButtonsTest {
         assertTrue("SillyTavern was switched off", up());
         press(10, "닫기");
     }
+
+    /** The ways in which a screen reader could press it, and whether the page hears them. Nothing depends on it. */
+    private static void aid() throws Exception {
+        say("the same once more: " + press("변경 확인"::equals, true, false) + ", " + heard());
+        for (AccessibilityNodeInfo n : nodes()) if ("변경 확인".equals(text(n)) && n.isClickable()) {
+            say("with the focus of the aid: " + n.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS) + n.refresh() + n.performAction(AccessibilityNodeInfo.ACTION_CLICK) + ", " + heard());
+            say("with the focus of the page: " + n.performAction(AccessibilityNodeInfo.ACTION_FOCUS) + n.refresh() + n.performAction(AccessibilityNodeInfo.ACTION_CLICK) + ", " + heard());
+            break;
+        }
+        boolean told = press(t -> t.startsWith("Notebook") && t.contains("버전") && !t.contains("업데이트 제외"), false, false);
+        boolean open = until(5, () -> find("업데이트"::equals, true) != null);
+        say("another button of the page: " + told + ", " + (open ? "works" : "nothing happens"));
+        if (open) { android.os.SystemClock.sleep(500); say("closed: " + press("닫기"::equals, true, true)); android.os.SystemClock.sleep(1500); }
+    }
+
+    private static String heard() throws Exception { return until(6, () -> sees("멈추기") || sees("변경 감지")) ? "works" : "nothing happens"; }
 
     @Test public void t3_install_several() throws Exception {
         Installed.first();
