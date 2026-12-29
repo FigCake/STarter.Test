@@ -1,2 +1,18 @@
 # name | settings | tests
-plain | KIND=google_apis MODE=full WHAT=buttons ONLY=PlainTest | realphone
+gate | KIND=google_apis MODE=full | gate
+switch | KIND=google_apis MODE=full | stopstart wish nodekill deaf hold appkill
+hasty | KIND=google_apis MODE=full | hasty service nonode
+versions | KIND=google_apis MODE=full | damaged broken chat screens
+dark | KIND=google_apis MODE=full | dark
+over | KIND=google_apis MODE=full | over48 move
+fake | KIND=google_apis MODE=full | fake cut render
+javet | KIND=google_apis MODE=full | javet
+smoke | KIND=google_apis MODE=smoke | smoke
+runtime | KIND=google_apis MODE=runtime | runtime
+short | KIND=google_apis STALL=short | stall
+extensions-1 | KIND=google_apis MODE=full | extensions screens
+extensions-2 | KIND=google_apis MODE=full | extensions hold
+crash | KIND=google_apis EACH=300 | crash
+gate-2 | KIND=google_apis MODE=full | gate
+buttons-1 | KIND=google_apis MODE=full | buttons
+buttons-2 | KIND=google_apis MODE=full | buttons
