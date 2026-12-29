@@ -1,3 +1,4 @@
 # name | settings | tests
 gate-1 | KIND=google_apis MODE=full | gate
 gate-2 | KIND=google_apis MODE=full | gate
+gate-3 | KIND=google_apis MODE=full | gate
