@@ -32,24 +32,34 @@ final class Phone {
 
     static byte[] asset(String name) throws IOException { try (InputStream in = InstrumentationRegistry.getInstrumentation().getContext().getAssets().open(name)) { return in.readAllBytes(); } }
 
-    /** As the user "shell" of adb. */
-    static String sh(String script) throws IOException {
-        File f = new File(here, "do.sh");
-        Files.write(f.toPath(), ("exec 2>&1\n" + script + "\n").getBytes(StandardCharsets.UTF_8));
-        try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand("sh " + f))) { return new String(in.readAllBytes(), StandardCharsets.UTF_8).trim(); }
+    /** Runs a program of the phone as the user "shell" of adb and hands it something to read. It goes through a pipe, as there may be no room for a file. */
+    private static String run(String program, byte[] in) throws IOException {
+        if (android.os.Build.VERSION.SDK_INT < 31) {
+            File f = new File(here, "in");
+            Files.write(f.toPath(), in);
+            File go = new File(here, "go.sh"); // executeShellCommand knows no pipes itself
+            Files.write(go.toPath(), ("cat " + f + " | " + program + "\n").getBytes(StandardCharsets.UTF_8));
+            return said(ui.executeShellCommand("sh " + go));
+        }
+        ParcelFileDescriptor[] io = ui.executeShellCommandRw(program);
+        try (OutputStream out = new ParcelFileDescriptor.AutoCloseOutputStream(io[1])) { out.write(in); }
+        return said(io[0]);
     }
+
+    private static String said(ParcelFileDescriptor p) throws IOException { try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(p)) { return new String(in.readAllBytes(), StandardCharsets.UTF_8).trim(); } }
+
+    /** The shell reads all of it before it runs any, and what it runs reads nothing of it. */
+    private static byte[] script(String s) { return ("{ exec 2>&1\n" + s + "\n} < /dev/null\n").getBytes(StandardCharsets.UTF_8); }
+
+    /** As the user "shell" of adb. */
+    static String sh(String script) throws IOException { return run("sh", script(script)); }
 
     /** As the app itself, in its own folder. */
-    static String app(String script) throws IOException {
-        File f = new File(here, "app.sh");
-        Files.write(f.toPath(), ("exec 2>&1\n" + script + "\n").getBytes(StandardCharsets.UTF_8));
-        return sh("cat " + f + " | run-as " + APP + " sh");
-    }
+    static String app(String script) throws IOException { return run("run-as " + APP + " sh", script(script)); }
 
     static void unpack(String asset, String to) throws IOException {
-        File f = new File(here, asset);
-        Files.write(f.toPath(), asset(asset));
-        sh("cat " + f + " | run-as " + APP + " tar -xf - -C " + to);
+        String s = run("run-as " + APP + " tar -xf - -C " + to, asset(asset));
+        if (!s.isEmpty()) say(s);
     }
 
     interface Is { boolean yes() throws Exception; }

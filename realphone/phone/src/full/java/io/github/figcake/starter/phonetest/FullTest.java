@@ -11,8 +11,16 @@ import org.junit.runners.MethodSorters;
 /** No room left on a real phone. What was filled is given back after every test, whatever has become of it. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class FullTest {
-    /** Leaves so many KB. The last bit is written, as the file system may keep some of it for itself. */
-    private static final String FILL = "free() { df -k . | tail -n 1 | awk '{print $4}'; }; fill() { n=$(( $(free) - $1 )); [ $n -gt 0 ] && fallocate -l ${n}K files/fill-$1-$2; }; ";
+    /**
+     * Leaves about so many KB. In steps, for a large phone needs room of its own to note what a large file has, and it may say that there
+     * is no room when it has given nearly all of it. A step that has taken too much is given back.
+     */
+    private static final String FILL = "free() { df -k . | tail -n 1 | awk '{print $4}'; }; "
+            + "fill() { q=98; i=0; last=; while [ $i -lt 60 ]; do i=$((i+1)); n=$(( $(free) - $1 )); "
+            + "[ $n -lt 64 ] && [ $n -gt -$(( $1/3+64 )) ] && break; "
+            + "if [ $n -lt 0 ]; then [ -n \"$last\" ] || break; rm -f $last; last=; q=$((q/2+1)); continue; fi; "
+            + "k=$n; if [ $n -gt 20000 ]; then k=$((n/100*q)); elif [ $q -lt 98 ]; then k=$((n*q/100+1)); fi; "
+            + "last=files/fill-$1-$2-$i; fallocate -l ${k}K $last 2>/dev/null; done; }; ";
 
     @After public void empty() throws Exception { app("rm -f files/fill-*"); say("free again: " + app(FILL + "free") + " KB"); }
 
