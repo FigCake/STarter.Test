@@ -18,7 +18,7 @@ js "window.stays=1;$(B Own-One).click()" >/dev/null; is_new() { [ "$(head_ "$1")
 told() { said | grep -qi "${new:0:7}"; }; until_ 10 told && ok "and SillyTavern says so" || bad "SillyTavern says: $(said)"; shot ownbuttons-one
 is "the other is as it was" "$(is_new Own-Two && echo new || echo old)" old
 sleep 4; is "the page was not loaded again under the user's hands" "$(js 'String(window.stays)')" 1; until_ 20 shows Own-One false && ok "nothing new for it any more" || bad "still an update"
-js "$(B Own-Edited).click()" >/dev/null; why() { said | grep -q "[가-힣]"; }; until_ 60 why && ok "why one changed by hand is not renewed: $(said)" || bad "nothing said: $(said)"; is "it is as it was" "$(sh_ "tail -1 $X/Own-Edited/index.js")" "// mine"; shot ownbuttons-edited
+js "$(B Own-Edited).click()" >/dev/null; why() { said | LC_ALL=C grep -q $'[\xea-\xed]'; }; until_ 60 why && ok "why one changed by hand is not renewed: $(said)" || bad "nothing said: $(said)"; is "it is as it was" "$(sh_ "tail -1 $X/Own-Edited/index.js")" "// mine"; shot ownbuttons-edited
 all_() { js 'const b=[...document.querySelectorAll(".extensions_toolbar button")].find(x=>/Update all|모두|전체/.test(x.textContent));b?.click();String(b?.textContent)'; }; echo "  $(all_)"; until_ 90 is_new Own-Two && ok "all at once: the other one too" || bad "not renewed: $(said)"
 again() { js_is st 'String(window.stays)' undefined; }; until_ 90 again && until_ 60 there && ok "SillyTavern loads its page again after that" || bad "the page stays"
 is "it was never switched off" "$(nodes)" "$n0"; is "nothing is left over" "$(sh_ "ls -d $F/extension-work $F/extension-recovery 2>/dev/null; ls $F/asks")" ""

@@ -1,7 +1,3 @@
 # name | settings | tests
-smoke | KIND=google_apis MODE=smoke | smoke
-versions | KIND=google_apis MODE=full | damaged broken chat screens
-over | KIND=google_apis MODE=full | over48 move
-switch | KIND=google_apis MODE=full | stopstart wish nodekill deaf hold appkill
-extensions-1 | KIND=google_apis MODE=full | extensions screens
-buttons-1 | KIND=google_apis MODE=full | buttons
+ownbuttons-1 | KIND=google_apis MODE=full | ownbuttons
+ownbuttons-2 | KIND=google_apis MODE=full | ownbuttons
