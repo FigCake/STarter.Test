@@ -75,6 +75,8 @@ final class Phone {
 
     static List<AccessibilityNodeInfo> nodes() {
         List<AccessibilityNodeInfo> l = new ArrayList<>();
+        if (android.os.Build.VERSION.SDK_INT >= 34) ui.clearCache(); // Android would show what it remembers
+        else ui.setServiceInfo(ui.getServiceInfo());
         for (AccessibilityWindowInfo w : ui.getWindows()) all(w.getRoot(), l);
         if (l.isEmpty()) all(ui.getRootInActiveWindow(), l);
         return l;
