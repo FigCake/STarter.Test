@@ -40,15 +40,20 @@ public class FullTest {
     /** The storage gets full in the very moment of the replacement and the app ends. It starts again while there is still no room. */
     @Test public void t3_full_while_replacing() throws Exception {
         Installed.first();
-        fresh(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
-        extensions();
-        say("free: " + app(FILL + "fill 150000 a; free") + " KB");
-        Thread killer = new Thread(() -> { try { app(FILL + "e=$((SECONDS+90)); " + MOVING + " kill -STOP $(pidof libstarter.so); fill 100 b; kill -9 $(pidof libstarter.so) $(pidof " + APP + ") $(pidof libnode.so)"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
-        killer.start();
-        update();
-        killer.join(120000);
-        say("ended with " + app(FILL + "free") + " KB free, record: " + left() + ", the extension: " + whole("Look-Behind"));
-        assertTrue("not in the middle of it", left().contains("being moved"));
+        boolean during = false;
+        for (int i = 0; i < 5 && !during; i++) { // the moment is short, and a phone may be done before it is caught
+            app("rm -f files/fill-*"); fresh(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
+            extensions();
+            say("free: " + app(FILL + "fill 150000 a; free") + " KB");
+            Thread killer = new Thread(() -> { try { app(FILL + "h=$(pidof libstarter.so); p=\"$h $(pidof " + APP + ") $(pidof libnode.so)\"; e=$((SECONDS+90)); " + MOVING + " kill -STOP $h; fill 100 b; kill -9 $p"); stop(); } catch (java.io.IOException e) { say(e.toString()); } });
+            killer.start();
+            update();
+            killer.join(120000);
+            String was = left();
+            say("ended with " + app(FILL + "free") + " KB free, record: " + was + ", the extension: " + whole("Look-Behind"));
+            during = was.contains("being moved");
+        }
+        assertTrue("never in the middle of it", during);
         launch();
         boolean on = until(90, () -> up() || sees("문제가 생겼어요") || sees("되돌리지 못해서")) && up();
         String is = whole("Look-Behind");
