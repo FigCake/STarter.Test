@@ -18,7 +18,9 @@ public class ButtonsTest {
         String edited = app("md5sum " + X + "/Look-Edited/README.md");
         extensions();
         assertFalse("an update before a look", sees("개 업데이트"));
-        press(20, "변경 확인");
+        press("변경 확인"::equals, true, false);
+        say("pressed as an aid for the blind does: " + (until(8, () -> sees("멈추기") || sees("변경 감지") || sees("개 업데이트")) ? "works" : "nothing happens"));
+        if (!sees("멈추기") && !sees("변경 감지")) press(20, "변경 확인");
         press(90, "변경된 확장 1개 업데이트");
         Phone.need(120, "the result", () -> sees("완료 1개"));
         say(screen());
@@ -34,7 +36,7 @@ public class ButtonsTest {
         app("rm -rf " + X + "/Extension-*"); stop(); launch(); Phone.need(180, "SillyTavern runs again", Phone::up);
         extensions();
         String g = "https://github.com/SillyTavern/";
-        write(g + "Extension-Objective\n" + g + "Extension-Notebook\n" + g + "Extension-Notebook/\nnothing like that");
+        write(g + "Extension-Objective", g + "Extension-Notebook", g + "Extension-Notebook/", "nothing like that");
         press(20, "설치");
         Phone.need(20, "the question", () -> sees("이 주소들을 믿을 수 있나요?"));
         press(10, "설치");

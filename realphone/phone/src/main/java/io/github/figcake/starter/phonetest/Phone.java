@@ -109,28 +109,49 @@ final class Phone {
 
     static boolean sees(String s) { return find(t -> t.contains(s), false) != null; }
 
-    /** Presses it, or what it lies in. */
-    static boolean press(Predicate<String> p, boolean last) {
+    private static boolean web(AccessibilityNodeInfo n) { for (; n != null; n = n.getParent()) if (String.valueOf(n.getClassName()).endsWith("WebView")) return true; return false; }
+
+    /** Presses it, or what it lies in: what belongs to Android as an aid for the blind does, and what is on a page with a finger. */
+    static boolean press(Predicate<String> p, boolean last) throws IOException { return press(p, last, true); }
+
+    static boolean press(Predicate<String> p, boolean last, boolean finger) throws IOException {
         for (AccessibilityNodeInfo n = find(p, last); n != null; n = n.getParent()) {
             if (!n.isClickable()) continue;
             if (!n.isEnabled()) return false;
+            if (!finger || !web(n)) return n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
             n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
-            return n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            SystemClock.sleep(500);
+            return tap(n);
         }
         return false;
     }
 
+    private static boolean tap(AccessibilityNodeInfo n) throws IOException {
+        Rect r = new Rect();
+        if (!n.refresh() || !n.isVisibleToUser()) return false;
+        n.getBoundsInScreen(r);
+        if (r.width() < 8 || r.height() < 8) return false;
+        sh("input tap " + r.centerX() + " " + r.centerY());
+        return true;
+    }
+
     static void press(int seconds, String name) throws Exception { need(seconds, "the button " + name, () -> press(name::equals, true)); }
 
-    static void write(String s) throws Exception {
-        need(20, "the field", () -> {
+    /** Types it into the only large field of the page. */
+    static void write(String... lines) throws Exception {
+        need(30, "the field", () -> {
             for (AccessibilityNodeInfo n : nodes()) if (n.isEditable()) {
-                Bundle b = new Bundle();
-                b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, s);
-                return n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
+                n.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.getId());
+                SystemClock.sleep(500);
+                if (tap(n)) return true;
             }
             return false;
         });
+        SystemClock.sleep(1000);
+        StringBuilder s = new StringBuilder();
+        for (String l : lines) s.append("input text '").append(l.replace(" ", "%s")).append("'; input keyevent 66; ");
+        sh(s + "dumpsys input_method | grep -q 'mInputShown=true' && input keyevent 111");
+        SystemClock.sleep(1000);
     }
 
     static void swipe() throws IOException { Rect r = new Rect(); AccessibilityNodeInfo n = ui.getRootInActiveWindow(); if (n != null) n.getBoundsInScreen(r); if (r.height() > 0) sh("input swipe " + r.centerX() + " " + r.height() * 3 / 4 + " " + r.centerX() + " " + r.height() / 3 + " 250"); }
