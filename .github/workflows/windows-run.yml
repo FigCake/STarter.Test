@@ -3,7 +3,7 @@ on: {push: {branches: [main], paths: ["windows/run.cjs", "windows/go.cjs", "wind
 permissions: {contents: read}
 jobs:
   run:
-    strategy: {fail-fast: false, matrix: {what: [box, go]}}
+    strategy: {fail-fast: false, matrix: {what: [pick]}}
     name: ${{ matrix.what }}
     runs-on: windows-2025
     timeout-minutes: 35
