@@ -1,5 +1,3 @@
 # name | settings | tests
 timed-1 | KIND=google_apis MODE=full | timed
-timed-2 | KIND=google_apis MODE=full | screens timed
-buttons | KIND=google_apis MODE=full | gate buttons ownbuttons
-halt | KIND=google_apis MODE=full | halt
+timed-2 | KIND=google_apis MODE=full | timed

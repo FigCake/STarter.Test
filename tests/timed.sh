@@ -21,7 +21,7 @@ if until_ 60 own_is 'String(!!document.querySelector("#b-plan button")&&!S.busy)
   shot timed-folder; tap "USE THIS FOLDER" || tap "Use this folder"; until_ 15 eval 'tap "ALLOW" || tap "Allow"' || { bad "the phone does not ask for the right"; texts; }
   until_ 20 eval '! picker' ; whole() { [ "$(autos $X)" = 1 ]; }; until_ 60 whole && ok "one there at once: $(sh_ "ls $X")" || bad "none there: $(sh_ "ls $X $B"; get 's.get("missed")') $(own 'String(S.error||S.notice)')"
   until_ 20 own_is 'String(!S.busy)' true; is "the same one is here" "$(sh_ "cat $B/*-auto.zip | sha256sum")" "$(sh_ "cat $X/*-auto.zip | sha256sum")"; is "nothing half" "$(sh_ "ls $X $B | grep -c part")" 0
-  sh_ "cat $X/*-auto.zip" >/dev/null; adb pull "$X/" out/there >/dev/null 2>&1; python3 -I -m zipfile -t "$(ls out/there/*.zip | head -1)" >/dev/null 2>&1 && ok "it is a whole zip file" || bad "not whole"; rm -rf out/there
+  rm -rf out/there; timeout 60 adb pull "$X/" out/there >/dev/null 2>&1; timeout 60 python3 -I -m zipfile -t "$(ls out/there/*.zip | head -1)" >/dev/null 2>&1 && ok "it is a whole zip file" || bad "not whole"; rm -rf out/there
   echo "  $(own 'document.querySelector("#b-where").textContent')"; own 'refresh()' >/dev/null; sleep 1; shot timed-on; is "SillyTavern was not touched" "$(nodes)" "$n0"
   own "act('backup-age',{on:true}).then(()=>act('backup-age',{target:'also',on:true})).then(()=>'long')" >/dev/null; until_ 10 own_is 'String(S.keepLong&&S.alsoOld)' true || bad "not for three months"
   o1="$(date -u -d '-120 days' +%Y%m%d-%H%M%S)-auto.zip"; o2="$(date -u -d '-130 days' +%Y%m%d-%H%M%S)-auto.zip"
