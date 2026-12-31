@@ -8,4 +8,4 @@ const [, , want, js] = process.argv;
     w.onopen = () => w.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: js, awaitPromise: true, returnByValue: true, userGesture: true } }));
     w.onmessage = e => { const m = JSON.parse(e.data); if (m.id !== 1) return; const v = m.result.result?.value; console.log(typeof v === 'string' ? v : JSON.stringify(v ?? m.result)); process.exit(); };
 })().catch(e => { console.log(String(e)); process.exit(1); });
-setTimeout(() => { console.log('slow'); process.exit(1); }, 40000);
+setTimeout(() => { console.log('slow'); process.exit(1); }, (process.env.SLOW || 40) * 1000);
