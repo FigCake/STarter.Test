@@ -1,3 +1,11 @@
 # name | settings | tests
-ownbuttons-1 | KIND=google_apis MODE=full | ownbuttons
-ownbuttons-2 | KIND=google_apis MODE=full | ownbuttons
+switch | KIND=google_apis MODE=full | stopstart deaf hold appkill
+versions | KIND=google_apis MODE=full | damaged broken chat
+files | KIND=google_apis MODE=full | screens halt
+looks | KIND=google_apis MODE=full | extensions
+buttons | KIND=google_apis MODE=full | gate buttons
+own | KIND=google_apis MODE=full | ownbuttons
+over | KIND=google_apis MODE=full | over48 move
+fake | KIND=google_apis MODE=full | fake cut
+javet | KIND=google_apis MODE=full | javet
+short | KIND=google_apis STALL=short | stall

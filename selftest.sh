@@ -31,5 +31,5 @@ FAKE=on try "it comes and goes" "  not up (ended): node '' door ''" 20 "(echo 43
 FAKE=fails try "a failed installation" "1 lost" 3 "install x.apk >/dev/null; echo \$BAD \$($said)"
 FAKE=on try "an answer that is empty" "[] fine" 3 "a=\$(sh_ true); echo \"[\$a]\" \$($said)"
 FAKE=on try "the start is written down before the end" "started" 3 "begins x >/dev/null; tail -1 \$CSV | cut -d, -f11"
-[ "$(python3 -I tools/pick.py --changed pc/core/host.go | tail -1)" = "on the phone: first hold extensions gate over48 fake cut" ] && echo "ok    what is shared calls for both sides" || { echo "WRONG $(python3 -I tools/pick.py --changed pc/core/host.go)"; bad=1; }
+[ "$(python3 -I tools/pick.py --changed pc/core/host.go | tail -1)" = "on the phone: first hold halt extensions gate over48 fake cut" ] && echo "ok    what is shared calls for both sides" || { echo "WRONG $(python3 -I tools/pick.py --changed pc/core/host.go)"; bad=1; }
 exit $bad
