@@ -36,4 +36,5 @@ js "Timbre.stop()" >/dev/null; home; until_ 10 rests || bad "the waves go on"; n
 # the user wants no names there
 settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sleep 2; home; x=; for i in 1 2 3; do x="$x $(texts)"; shot look-hidden$i; sh_ "input swipe 320 400 40 400 200"; sleep 1.5; done; [[ "$x" == *"숨겼어요"* || "$x" == *"실리태번 끄기"* ]] || bad "the widgets are not there"; [[ "$x" == *기다렸어요* || "$x" == *Seraphina* ]] && { bad "it still tells the name"; echo "$x"; } || ok "no name and no words any more"
 settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sh_ "input keyevent HOME"
+sh_ "dumpsys appwidget | grep -iE 'options|sizes|OPTION'" | grep -i appWidget | cut -c1-600 | sort -u | head -8 # the sizes that the home screen tells
 sh_ "rm -rf $U/extensions/Voice $U/chats/$C/widget.jsonl; logcat -d -b crash | tail -20"; adb logcat -d | grep -E "AppWidget|RemoteViews|$P" | grep -iE "exception|error|fail" | grep -v chromium | cut -c1-240 | tail -20
