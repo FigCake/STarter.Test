@@ -17,6 +17,7 @@ pages() { for i in 1 2 3 4; do [[ "$(texts)" == *"$1"* ]] && return 0; sh_ "inpu
 sh_ "am start -n $P/.MainActivity" >/dev/null; up 120 || bad "SillyTavern is off"; until_ 90 js_is st 'String(!!window.Timbre&&!!window.__starterVoice&&SillyTavern.getContext().characters.length>0)' true && ok "the stand-in is in the page" || bad "no page"
 for k in 캐릭터 Timbre "작은 스위치"; do put_ "$k"; done
 sh_ "dumpsys appwidget | grep -E 'provider=.*starter' | grep -oE 'Widget[A-Za-z\$]*' | sort | uniq -c"
+[ "$(sh_ "dumpsys appwidget" | grep -cE "provider=.*starter.*Widget")" -ge 3 ] || { echo "the three are not there, so nothing more is tried"; sh_ "dumpsys appwidget" | grep -i starter | head; }
 home; pages "기다렸어요" && ok "the last words of the character, and nothing but speech" || { bad "no words"; texts; }; [[ "$(texts)" == *차를* ]] && bad "more than what was said"; shot look-home1
 pages "소리 내어 읽기" && ok "Timbre is on the home screen" || { bad "no Timbre"; texts; }; shot look-home2
 # the buttons work behind the home screen
