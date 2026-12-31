@@ -12,7 +12,7 @@ again() { keep -a stop; until_ 40 eval '[ -z "$(nodes)" ]' || bad "it does not e
 ./apk/launcher -root "$R" -window=false > "$W/out.txt" 2>&1 & LP=$!
 s0=$(now); until_ 20 test -f "$R/panel.json" && pc install && until_ 240 pc running && ok "SillyTavern runs on the PC" || { bad "no PC"; cat "$W/out.txt"; pc say; }; took "the PC" "$s0"
 sh_ "pm grant $P android.permission.POST_NOTIFICATIONS; dumpsys connectivity | grep -m1 -oE 'NOT_METERED'"
-mkdir -p "$PCD/chats/하린" "$PCD/worlds"; echo '{"chat_metadata":{"integrity":"sync-1"},"user_name":"user","character_name":"하린"}' > "$PCD/$C"; add_pc "first"; cp "$(find "$PCD/characters" -name '*.png' | head -1)" "$PCD/characters/하린.png"
+mkdir -p "$PCD/chats/하린" "$PCD/worlds"; echo '{"chat_metadata":{"integrity":"sync-1"},"user_name":"user","character_name":"하린"}' > "$PCD/$C"; add_pc "first"; cp "$PCD/characters/default_Seraphina.png" "$PCD/characters/하린.png"
 pc pair-open; until_ 10 pc code out/code.txt || bad "no code"; adb push out/code.txt /data/local/tmp/code.txt >/dev/null; sh_ "cat /data/local/tmp/code.txt > $F/code.txt; rm /data/local/tmp/code.txt; chown \$(stat -c %u:%g $F) $F/code.txt; restorecon $F/code.txt"; rm out/code.txt
 (until_ 90 pc accept) & A=$!; drive drive real-pair; wait $A || bad "the PC was not asked"; sh_ "rm -f $F/code.txt"
 if on_ph first; then ok "the first sync, by hand"
@@ -31,5 +31,5 @@ if on_ph first; then ok "the first sync, by hand"
   is "it opens the right screen" "$(page own 'String(document.querySelector("#x-synced").checkVisibility()&&S.link.synced.later)')" 1; sh_ "input keyevent BACK; input keyevent HOME"
   # the PC is off: no word about it
   pc quit; wait $LP; LP=; again; sleep 25; is "no word when the PC is off" "$(sh_ "dumpsys notification --noredact" | grep -E 'android.text=' | grep -cE '연결|찾')" 0
-fi
+else bad "the first sync did not bring the chat"; fi
 [ -n "$LP" ] && { pc quit; wait $LP; }; rm -rf "$W"; sh_ "rm -rf '$PHD/chats/하린/sync.jsonl' $F/sync.json $F/launcher.json $F/launcher.json.bak; logcat -d -b crash | tail -20"
