@@ -1,6 +1,6 @@
 # The widgets on the real home screen, put there with the button in the settings: a character, Timbre (a stand-in for it) and a small switch.
-U="$F/data/default-user"; rm -rf out/w; mkdir -p out/w/extensions "out/w/chats/Seraphina"; cp -r voice out/w/extensions/Voice
-python3 -I - > out/w/chats/Seraphina/widget.jsonl <<'PY'
+U="$F/data/default-user"; rm -rf out/w; C=default_Seraphina; mkdir -p out/w/extensions out/w/chats/$C; cp -r voice out/w/extensions/Voice
+python3 -I - > out/w/chats/$C/widget.jsonl <<'PY'
 import json
 print(json.dumps({"user_name": "user", "character_name": "Seraphina", "create_date": "2026-01-01", "chat_metadata": {}}))
 for i, (who, text) in enumerate([("Seraphina", '"첫 번째."'), ("user", "안녕"), ("Seraphina", '*웃는다.* "두 번째."'), ("user", "늦었지"), ("Seraphina", '*고개를 든다.*\n\n"오늘은 늦었네요. 기다렸어요."\n\n*차를 따른다.*')]):
@@ -12,7 +12,7 @@ front() { sh_ "dumpsys activity activities | grep -m1 -E 'ResumedActivity'" | gr
 home() { sh_ "input keyevent HOME"; sleep 1; }
 settings() { sh_ "am start -a io.github.figcake.starter.SETTINGS -n $P/.MainActivity" >/dev/null; until_ 20 eval '[[ "$(texts)" == *"앱 설정"* ]]' || { bad "no settings"; texts; }; }
 find_() { for i in 1 2 3 4; do [[ "$(texts)" == *"$1"* ]] && return 0; sh_ "input swipe 180 600 180 250 300"; sleep 1; done; return 1; }
-put_() { settings; find_ "홈 화면에 위젯 추가"; tap "홈 화면에 위젯 추가" || bad "no button for widgets"; sleep 1; [ "$1" = 캐릭터 ] && shot look-choice; tap "$1" || { bad "no $1"; texts; }; until_ 10 eval '[[ "$(texts)" == *"Add to"* || "$(texts)" == *"Add auto"* ]]'; [ "$1" = 캐릭터 ] && shot look-pin; tap "Add to home screen" || tap "Add automatically" || tap "Add" || { bad "the phone does not offer it"; texts; }; sleep 2; }
+put_() { settings; find_ "홈 화면에 위젯 추가"; tap "홈 화면에 위젯 추가" || bad "no button for widgets"; sleep 1; [ "$1" = 캐릭터 ] && shot look-choice; tap "$1" || { bad "no $1"; texts; }; until_ 40 eval '[[ "$(texts)" == *"Add to home"* ]]'; [ "$1" = 캐릭터 ] && shot look-pin; tap "Add to home screen" || { bad "the phone does not offer it"; texts; }; sleep 2; }
 pages() { for i in 1 2 3 4; do [[ "$(texts)" == *"$1"* ]] && return 0; sh_ "input swipe 320 400 40 400 200"; sleep 1.5; done; home; [[ "$(texts)" == *"$1"* ]]; } # the home screen has several
 sh_ "am start -n $P/.MainActivity" >/dev/null; up 120 || bad "SillyTavern is off"; until_ 90 js_is st 'String(!!window.Timbre&&!!window.__starterVoice&&SillyTavern.getContext().characters.length>0)' true && ok "the stand-in is in the page" || bad "no page"
 for k in 캐릭터 Timbre "작은 스위치"; do put_ "$k"; done
@@ -30,6 +30,6 @@ is "in the right chat" "$(js 'SillyTavern.getContext().getCurrentChatId()')" wid
 # the small switch
 home; n=$(nodes); if pages "실리태번 끄기"; then ok "the small switch"; shot look-home3; tap "실리태번 끄기"; until_ 30 eval '[ -z "$(nodes)" ]' && ok "off" || bad "it does not go off"; front && bad "the app came to the front" || ok "without the app"; until_ 10 eval '[[ "$(texts)" == *"실리태번 켜기"* ]]' && tap "실리태번 켜기"; up 120 && ok "and on" || bad "it does not go on"; else bad "no small switch"; texts; fi
 # the user wants no names there
-settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sleep 2; home; pages "실리태번 끄기"; x=; for i in 1 2 3; do x="$x $(texts)"; sh_ "input swipe 40 400 320 400 200"; sleep 1; done; [[ "$x" == *기다렸어요* || "$x" == *Seraphina* ]] && { bad "it still tells the name"; echo "$x"; } || ok "no name and no words any more"; shot look-hidden
+settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sleep 2; home; x=; for i in 1 2 3; do x="$x $(texts)"; shot look-hidden$i; sh_ "input swipe 320 400 40 400 200"; sleep 1.5; done; [[ "$x" == *"숨겼어요"* || "$x" == *"실리태번 끄기"* ]] || bad "the widgets are not there"; [[ "$x" == *기다렸어요* || "$x" == *Seraphina* ]] && { bad "it still tells the name"; echo "$x"; } || ok "no name and no words any more"
 settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sh_ "input keyevent HOME"
-sh_ "rm -rf $U/extensions/Voice '$U/chats/Seraphina/widget.jsonl'; logcat -d -b crash | tail -20"; adb logcat -d | grep -E "AppWidget|RemoteViews|$P" | grep -iE "exception|error|fail" | cut -c1-240 | head
+sh_ "rm -rf $U/extensions/Voice $U/chats/$C/widget.jsonl; logcat -d -b crash | tail -20"; adb logcat -d | grep -E "AppWidget|RemoteViews|$P" | grep -iE "exception|error|fail" | grep -v chromium | cut -c1-240 | tail -20
