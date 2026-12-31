@@ -25,10 +25,11 @@ if on_ph first; then ok "the first sync, by hand"
   js 'window.old_=1;"ok"' >/dev/null; sh_ "input keyevent HOME"; t0=$(now); until_ 120 on_ph whilelooking && ok "after they have gone" || bad "not after they have gone"; took "after leaving" "$t0"
   wake_; until_ 60 js_is st 'String(!window.old_&&document.title==="SillyTavern")' true && ok "the page is a new one that knows of it" || bad "still the old page"; sleep 3; shot look-sync-page
   # both sides: it waits for the user
-  add_pc "pcside"; add_ph "phoneside"; before=$(sh_ "sha256sum '$PHD/$C'"); sh_ "input keyevent HOME"; again; until_ 120 eval '[ -n "$(notes 골라야)" ]' && ok "a note: $(notes 골라야 | cut -c1-200)" || bad "no note"
+  [ -z "$(notes 다르게)" ] && ok "no note until now" || bad "a note too early: $(notes 다르게)"
+  add_pc "pcside"; add_ph "phoneside"; before=$(sh_ "sha256sum '$PHD/$C'"); sh_ "input keyevent HOME"; again; until_ 120 eval '[ -n "$(notes 다르게)" ]' && ok "a note: $(notes 다르게 | cut -c1-200)" || bad "no note"
   is "nothing was replaced" "$(sh_ "sha256sum '$PHD/$C'")" "$before"; on_pc phoneside && bad "the PC's was replaced" || ok "nor on the PC"
   sh_ "cmd statusbar expand-notifications"; sleep 2; shot look-sync-note; dump; tap "PC와 동기화" || bad "the note is not there to press"; sleep 6; shot look-sync-screen
-  is "it opens the right screen" "$(page own 'String(document.querySelector("#x-synced").checkVisibility()&&S.link.synced.later)')" 1; sh_ "input keyevent BACK; input keyevent HOME"
+  is "it opens the right screen" "$(page own 'String(document.querySelector("#x-synced").checkVisibility()&&S.link.synced.later)')" 1; page own 'act("sync-check").then(()=>"")' >/dev/null; until_ 40 js_is own 'String(!!S.plan&&!S.busy)' true; is "it is this chat" "$(page own 'S.plan.changes.filter(c=>c.to==="ask").map(c=>c.key).join()')" "$C"; page own 'act("sync-cancel").then(()=>"")' >/dev/null; sh_ "input keyevent BACK; input keyevent HOME"
   # the PC is off: no word about it
   pc quit; wait $LP; LP=; again; sleep 25; is "no word when the PC is off" "$(sh_ "dumpsys notification --noredact" | grep -E 'android.text=' | grep -cE '연결|찾')" 0
 else bad "the first sync did not bring the chat"; fi
