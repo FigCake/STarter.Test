@@ -14,7 +14,7 @@ s0=$(now); until_ 20 test -f "$R/panel.json" && pc install && until_ 240 pc runn
 sh_ "pm grant $P android.permission.POST_NOTIFICATIONS; dumpsys connectivity | grep -m1 -oE 'NOT_METERED'"
 mkdir -p "$PCD/chats/하린" "$PCD/worlds"; echo '{"chat_metadata":{"integrity":"sync-1"},"user_name":"user","character_name":"하린"}' > "$PCD/$C"; add_pc "first"; cp "$(find "$PCD/characters" -name '*.png' | head -1)" "$PCD/characters/하린.png"
 pc pair-open; until_ 10 pc code out/code.txt || bad "no code"; adb push out/code.txt /data/local/tmp/code.txt >/dev/null; sh_ "cat /data/local/tmp/code.txt > $F/code.txt; rm /data/local/tmp/code.txt; chown \$(stat -c %u:%g $F) $F/code.txt; restorecon $F/code.txt"; rm out/code.txt
-(until_ 200 pc accept) & A=$!; drive drive real-pair; wait $A || bad "the PC was not asked"; sh_ "rm -f $F/code.txt"
+(until_ 90 pc accept) & A=$!; drive drive real-pair; wait $A || bad "the PC was not asked"; sh_ "rm -f $F/code.txt"
 if on_ph first; then ok "the first sync, by hand"
   # when SillyTavern starts, and the user is not there
   add_pc "fromthepc"; sh_ "echo '{\"entries\":{}}' > '$PHD/worlds/fromthephone.json'; chown \$(stat -c %u:%g $PHD/worlds) '$PHD/worlds/fromthephone.json'; restorecon '$PHD/worlds/fromthephone.json'"
