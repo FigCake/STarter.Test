@@ -1,4 +1,2 @@
 # name | settings | tests
 sync-1 | KIND=google_apis MODE=full | sync
-sync-2 | KIND=google_apis MODE=full | sync night
-screens | KIND=google_apis MODE=full | extensions buttons

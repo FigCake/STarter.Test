@@ -6,6 +6,7 @@ add_pc() { line "$1" >> "$PCD/$C"; }
 add_ph() { line "$1" > out/line.txt; adb push out/line.txt /data/local/tmp/line.txt >/dev/null 2>&1; sh_ "cat /data/local/tmp/line.txt >> '$PHD/$C'; rm /data/local/tmp/line.txt"; }
 on_pc() { grep -q "$1" "$PCD/$C"; }; on_ph() { sh_ "grep -c '$1' '$PHD/$C'" | grep -qx 1; }
 notes() { sh_ "dumpsys notification --noredact" | grep -E "android.(big)?[tT]ext=" | grep "$1" | head -1; }
+known() { echo "  $1: $(date -u +%T) phone $(sh_ "cat $F/launcher.json" | tr -d '\n\t ' | grep -oE '"(autoSync|synced)":(true|false|\{[^}]*\})' | tr '\n' ' ') / its log: $(sh_ "tail -4 $F/helper.txt" 2>/dev/null | cut -c1-300 | tr '\n' '|') / PC $(pc say)"; }
 gone_() { sh_ "ps -A | grep -c libstarter.so" | grep -qx 0; }
 wake_() { sh_ "am start -n $P/.MainActivity" >/dev/null; }
 again() { keep -a stop; until_ 40 eval '[ -z "$(nodes)" ]' || bad "it does not end"; keep; up 120 || bad "SillyTavern is off"; }
@@ -24,9 +25,10 @@ if on_ph first; then ok "the first sync, by hand"
   wake_; until_ 90 js_is st 'String(document.title==="SillyTavern"&&SillyTavern.getContext().characters.length>0)' true || bad "no page"; sleep 5; add_pc "whilelooking"; sleep 75; on_ph whilelooking && bad "under the eyes of the user" || ok "nothing while the user looks"
   js 'window.old_=1;"ok"' >/dev/null; sh_ "input keyevent HOME"; t0=$(now); until_ 120 on_ph whilelooking && ok "after they have gone" || bad "not after they have gone"; took "after leaving" "$t0"
   wake_; until_ 60 js_is st 'String(!window.old_&&document.title==="SillyTavern")' true && ok "the page is a new one that knows of it" || bad "still the old page"; sleep 3; shot look-sync-page
+  known "after leaving"
   # both sides: it waits for the user
   [ -z "$(notes 다르게)" ] && ok "no note until now" || bad "a note too early: $(notes 다르게)"
-  add_pc "pcside"; add_ph "phoneside"; before=$(sh_ "sha256sum '$PHD/$C'"); sh_ "input keyevent HOME"; again; until_ 120 eval '[ -n "$(notes 다르게)" ]' && ok "a note: $(notes 다르게 | cut -c1-200)" || bad "no note"
+  add_pc "pcside"; add_ph "phoneside"; before=$(sh_ "sha256sum '$PHD/$C'"); sh_ "input keyevent HOME"; again; until_ 120 eval '[ -n "$(notes 다르게)" ]' && ok "a note: $(notes 다르게 | cut -c1-200)" || { bad "no note"; tail -15 "$R"/launcher.log "$R"/logs/*.txt "$W/out.txt" 2>/dev/null | cut -c1-300; sh_ "dumpsys notification --noredact" | grep -E "pkg=$P|NotificationChannel.*(sync|backup)" | cut -c1-200 | head; }; known "with both"
   is "nothing was replaced" "$(sh_ "sha256sum '$PHD/$C'")" "$before"; on_pc phoneside && bad "the PC's was replaced" || ok "nor on the PC"
   sh_ "cmd statusbar expand-notifications"; sleep 2; shot look-sync-note; dump; tap "PC와 동기화" || bad "the note is not there to press"; sleep 6; shot look-sync-screen
   is "it opens the right screen" "$(page own 'String(document.querySelector("#x-synced").checkVisibility()&&S.link.synced.later)')" 1; page own 'act("sync-check").then(()=>"")' >/dev/null; until_ 40 js_is own 'String(!!S.plan&&!S.busy)' true; is "it is this chat" "$(page own 'S.plan.changes.filter(c=>c.to==="ask").map(c=>c.key).join()')" "$C"; page own 'act("sync-cancel").then(()=>"")' >/dev/null; sh_ "input keyevent BACK; input keyevent HOME"
