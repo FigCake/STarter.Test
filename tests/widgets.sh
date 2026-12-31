@@ -35,6 +35,10 @@ is "in the right chat" "$(js 'SillyTavern.getContext().getCurrentChatId()')" wid
 js "Timbre.stop()" >/dev/null; home; until_ 10 rests || bad "the waves go on"; n=$(nodes); if pages "실리태번 끄기"; then ok "the small switch"; shot look-home3; tap "실리태번 끄기"; until_ 30 eval '[ -z "$(nodes)" ]' && ok "off" || bad "it does not go off"; front && bad "the app came to the front" || ok "without the app"; until_ 20 eval '[[ "$(texts)" == *"실리태번 켜기"* ]]' && tap "실리태번 켜기"; up 120 && ok "and on" || bad "it does not go on"; else bad "no small switch"; texts; fi
 # the user wants no names there
 settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sleep 2; home; x=; for i in 1 2 3; do x="$x $(texts)"; shot look-hidden$i; sh_ "input swipe 320 400 40 400 200"; sleep 1.5; done; [[ "$x" == *"숨겼어요"* || "$x" == *"실리태번 끄기"* ]] || bad "the widgets are not there"; [[ "$x" == *기다렸어요* || "$x" == *Seraphina* ]] && { bad "it still tells the name"; echo "$x"; } || ok "no name and no words any more"
-settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sh_ "input keyevent HOME"
+# a character without pictures of expressions is taken out of its card
+sh_ "mv $U/characters/Seraphina $U/characters/away"; s0=$(now)
+settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; home
+made() { [ -n "$(sh_ "find /data/data/$P/cache/cut -name '*.png' -size +8k 2>/dev/null")" ]; }; until_ 100 made && ok "out of its picture, $((($(now) - s0) / 1000)) s" || { bad "still in its picture"; sh_ "ls -la /data/data/$P/cache/cut; logcat -d | grep STarter | tail -5"; }
+sleep 3; pages "기다렸어요"; shot look-cut; [ -z "$(sh_ "ls /data/data/$P/cache/cut | grep model")" ] && ok "nothing is left behind" || bad "the model stays"; sh_ "mv $U/characters/away $U/characters/Seraphina"
 sh_ "dumpsys appwidget | grep -iE 'options|sizes|OPTION'" | grep -i appWidget | cut -c1-600 | sort -u | head -8 # the sizes that the home screen tells
 sh_ "rm -rf $U/extensions/Voice $U/chats/$C/widget.jsonl; logcat -d -b crash | tail -20"; adb logcat -d | grep -E "AppWidget|RemoteViews|$P" | grep -iE "exception|error|fail" | grep -v chromium | cut -c1-240 | tail -20
