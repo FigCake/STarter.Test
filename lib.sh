@@ -49,7 +49,7 @@ stays() { # stays <seconds> <pid, or nothing> : for that long there is this one 
 lives() { if stays "$1" "$2"; then ok "$3"; else bad "$3: node '$(nodes)', expected '$2'"; fi; }
 twice() { [ $((BAD - $1)) -ge 2 ] && echo "  the same went wrong twice: no more rounds"; } # twice <BAD before the rounds>
 
-dump() { timeout 60 adb shell 'uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml' > u.xml; }
+dump() { timeout 60 adb shell 'rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1; cat /sdcard/u.xml 2>/dev/null' > u.xml; } # nothing while the screen keeps moving, never the one from before
 tap() { local xy; dump; xy=$(python3 -I tools/at.py u.xml "$1") && sh_ "input tap $xy"; } # by a text on the screen
 texts() { dump; grep -oE ' (text|content-desc)="[^"]+"' u.xml | sort -u | tr '\n' ' '; }
 page() { # page <..> : asks the page of our app. Others, such as Google's, have a WebView too, so it goes by the number of our process

@@ -1,2 +1,3 @@
 # name | settings | tests
 widgets-1 | KIND=google_apis MODE=full | widgets
+night-1 | KIND=google_apis MODE=full | night

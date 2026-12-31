@@ -20,16 +20,18 @@ sh_ "dumpsys appwidget | grep -E 'provider=.*starter' | grep -oE 'Widget[A-Za-z\
 [ "$(sh_ "dumpsys appwidget" | grep -cE "provider=.*starter.*Widget")" -ge 3 ] || { echo "the three are not there, so nothing more is tried"; sh_ "dumpsys appwidget" | grep -i starter | head; }
 home; pages "기다렸어요" && ok "the last words of the character, and nothing but speech" || { bad "no words"; texts; }; [[ "$(texts)" == *차를* ]] && bad "more than what was said"; shot look-home1
 pages "소리 내어 읽기" && ok "Timbre is on the home screen" || { bad "no Timbre"; texts; }; shot look-home2
-# the buttons work behind the home screen
-tap "소리 내어 읽기"; until_ 15 js_is st 'said_.join()' 4 && ok "the last message is read" || bad "nothing is read: $(js 'said_.join()+" "+SillyTavern.getContext().chat.length')"; front && bad "the app came to the front" || ok "and the home screen stays"
-until_ 10 eval '[[ "$(texts)" == *"그만 읽기"* ]]' && ok "the widget knows" || { bad "the widget does not know"; texts; }; shot look-reading
-tap "앞 메시지 읽기"; until_ 10 js_is st 'said_.join()' 4,stop,2 && ok "the one before" || bad "before: $(js 'said_.join()')"; tap "다음 메시지 읽기"; until_ 10 js_is st 'said_.join()' 4,stop,2,stop,4 && ok "and the next" || bad "next: $(js 'said_.join()')"
-tap "그만 읽기"; until_ 10 js_is st 'said_.at(-1)+Timbre.isSpeaking()' stopfalse && until_ 10 eval '[[ "$(texts)" == *"소리 내어 읽기"* ]]' && ok "it stops" || bad "it goes on: $(js 'said_.join()')"
+# the buttons work behind the home screen. While the waves move there are no texts to be had from the phone, so the places of the buttons come first
+spot() { python3 -I tools/at.py u.xml "$1"; }; moves() { adb exec-out screencap > a.raw; sleep 0.6; adb exec-out screencap > b.raw; [ -s a.raw ] && ! cmp -s a.raw b.raw; }; rests() { moves && return 1; [ -s b.raw ]; }
+dump; play=$(spot "소리 내어 읽기"); back=$(spot "앞 메시지 읽기"); next=$(spot "다음 메시지 읽기"); echo "play $play, back $back, next $next"; until_ 10 rests && ok "the waves rest" || bad "something moves"
+sh_ "input tap $play"; until_ 15 js_is st 'said_.join()' 4 && ok "the last message is read" || bad "nothing is read: $(js 'said_.join()+" "+SillyTavern.getContext().chat.length')"; front && bad "the app came to the front" || ok "and the home screen stays"
+until_ 10 moves && moves && moves && ok "the waves move" || bad "the widget does not know"; shot look-reading
+sh_ "input tap $back"; until_ 10 js_is st 'said_.join()' 4,stop,2 && ok "the one before" || bad "before: $(js 'said_.join()')"; sh_ "input tap $next"; until_ 10 js_is st 'said_.join()' 4,stop,2,stop,4 && ok "and the next" || bad "next: $(js 'said_.join()')"
+sh_ "input tap $play"; until_ 10 js_is st 'said_.at(-1)+Timbre.isSpeaking()' stopfalse && until_ 10 rests && until_ 20 eval '[[ "$(texts)" == *"소리 내어 읽기"* ]]' && ok "it stops" || bad "it goes on: $(js 'said_.join()')"
 # without a page the app comes, opens the chat and reads. A forced stop would take the widgets out of use until the user opens the app
 home; sh_ "kill -9 \$(pidof $P)"; until_ 20 eval '[ -z "$(nodes)" ]' || bad "SillyTavern goes on alone"; pages "소리 내어 읽기" || { bad "the widget is gone"; texts; }; tap "소리 내어 읽기"; up 120 || bad "SillyTavern does not start"; until_ 90 js_is st 'String(window.said_)' 4 && ok "from nothing it opens the chat and reads" || bad "not from nothing: $(js 'String(window.said_)+" "+SillyTavern.getContext().getCurrentChatId()')"
 is "in the right chat" "$(js 'SillyTavern.getContext().getCurrentChatId()')" widget
 # the small switch
-home; n=$(nodes); if pages "실리태번 끄기"; then ok "the small switch"; shot look-home3; tap "실리태번 끄기"; until_ 30 eval '[ -z "$(nodes)" ]' && ok "off" || bad "it does not go off"; front && bad "the app came to the front" || ok "without the app"; until_ 10 eval '[[ "$(texts)" == *"실리태번 켜기"* ]]' && tap "실리태번 켜기"; up 120 && ok "and on" || bad "it does not go on"; else bad "no small switch"; texts; fi
+home; n=$(nodes); if pages "실리태번 끄기"; then ok "the small switch"; shot look-home3; tap "실리태번 끄기"; until_ 30 eval '[ -z "$(nodes)" ]' && ok "off" || bad "it does not go off"; front && bad "the app came to the front" || ok "without the app"; until_ 20 eval '[[ "$(texts)" == *"실리태번 켜기"* ]]' && tap "실리태번 켜기"; up 120 && ok "and on" || bad "it does not go on"; else bad "no small switch"; texts; fi
 # the user wants no names there
 settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sleep 2; home; x=; for i in 1 2 3; do x="$x $(texts)"; shot look-hidden$i; sh_ "input swipe 320 400 40 400 200"; sleep 1.5; done; [[ "$x" == *"숨겼어요"* || "$x" == *"실리태번 끄기"* ]] || bad "the widgets are not there"; [[ "$x" == *기다렸어요* || "$x" == *Seraphina* ]] && { bad "it still tells the name"; echo "$x"; } || ok "no name and no words any more"
 settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sh_ "input keyevent HOME"
