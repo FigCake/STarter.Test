@@ -11,14 +11,14 @@ sh_ "cmd uimode night no"; until_ 15 lighter && sees own false && ok "and light 
 sh_ "cmd uimode night yes"; until_ 15 darker && ok "and dark again" || bad "it stays light ($(shade))"; sh_ "input keyevent BACK"; sleep 1
 sh_ "input keyevent HOME; am start -a io.github.figcake.starter.SETTINGS -n $P/.MainActivity" >/dev/null; until_ 20 eval '[[ "$(texts)" == *테마* || "$(texts)" == *설정* ]]' || texts; darker && ok "the settings are dark" || bad "the settings are light ($(shade))"; shot look-settings
 tap "설명: 보관함" || bad "no question mark"; sleep 1; [[ "$(texts)" == *정리해요* ]] && ok "what it is for" || { bad "the question mark says nothing"; texts; }; shot look-why; sh_ "input keyevent BACK"; sleep 1; [[ "$(texts)" == *"앱 설정"* && "$(texts)" != *정리해요* ]] && ok "only the words go away" || bad "the words stay, or the screen is gone"; sh_ "input keyevent BACK"
-# the microphone: Android asks once, a camera is never given
+# the microphone: Android asks once, a camera is never given. Android ends the app when a permission is taken away
 wants() { js "window.mic_='';navigator.mediaDevices.getUserMedia($1).then(s=>{window.mic_='yes '+s.getAudioTracks().length;s.getTracks().forEach(t=>t.stop())},e=>window.mic_='no '+e.name);'ok'" >/dev/null; }; got() { js_is st 'window.mic_' "$1"; }
-sh_ "pm revoke $P android.permission.RECORD_AUDIO; am start -n $P/.MainActivity" >/dev/null; until_ 60 js_is st 'String(document.title==="SillyTavern")' true || bad "the page is gone"
+sh_ "pm revoke $P android.permission.RECORD_AUDIO" >/dev/null; sleep 3; sh_ "am start -n $P/.MainActivity" >/dev/null; up 120 || bad "SillyTavern is off"; until_ 60 js_is st 'String(document.title==="SillyTavern")' true || bad "the page is gone"
 wants '{video:true}'; until_ 15 got "no NotAllowedError" && ok "no camera" || bad "the camera: $(js 'window.mic_')"
 wants '{audio:true}'; until_ 15 eval '[[ "$(texts)" == *"record audio"* ]]' && ok "Android asks" || { bad "nobody asks"; texts; }; shot look-mic
 tap "While using the app" || bad "no such button"; until_ 15 got "yes 1" && ok "the page hears" || bad "the microphone: $(js 'window.mic_')"
 wants '{audio:true}'; until_ 15 got "yes 1" && ok "not asked again" || bad "the second time: $(js 'window.mic_')"
-sh_ "pm revoke $P android.permission.RECORD_AUDIO; am start -n $P/.MainActivity" >/dev/null; up 60; until_ 60 js_is st 'String(document.title==="SillyTavern")' true; wants '{audio:true}'; until_ 15 eval 'tap "Don’t allow" || tap "Don'"'"'t allow"' || { bad "no button to refuse"; texts; }; until_ 15 got "no NotAllowedError" && ok "a no stays a no" || bad "after a no: $(js 'window.mic_')"
+sh_ "pm revoke $P android.permission.RECORD_AUDIO" >/dev/null; sleep 3; sh_ "am start -n $P/.MainActivity" >/dev/null; up 120 || bad "SillyTavern is off"; until_ 60 js_is st 'String(document.title==="SillyTavern")' true; wants '{audio:true}'; until_ 15 eval 'tap "Don’t allow" || tap "Don'"'"'t allow"' || { bad "no button to refuse"; texts; }; until_ 15 got "no NotAllowedError" && ok "a no stays a no" || bad "after a no: $(js 'window.mic_')"
 # the start page
 keep -a stop; until_ 40 eval '[ -z "$(nodes)" ]' || bad "it does not end"; sleep 2; darker && ok "the start page is dark" || bad "the start page is light ($(shade))"; shot look-front
 sh_ "cmd uimode night no"; until_ 10 lighter && ok "and light" || bad "the start page stays dark ($(shade))"; shot look-front-light; sh_ "input keyevent HOME; logcat -d -b crash | tail -20"

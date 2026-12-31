@@ -2,8 +2,9 @@
 W=$(mktemp -d); R=$W/pc; mkdir -p "$R"; chmod +x apk/launcher; PCD=$R/data/default-user; PHD=$F/data/default-user; C='chats/하린/sync.jsonl'
 pc() { python3 -I tools/pc.py "$R" "$@"; }
 line() { echo "{\"name\":\"user\",\"is_user\":true,\"send_date\":\"$(date -u +%FT%TZ)\",\"mes\":\"$1\",\"extra\":{}}"; }
+# SillyTavern leaves out the newline at the end
 add_pc() { line "$1" >> "$PCD/$C"; }
-add_ph() { line "$1" > out/line.txt; adb push out/line.txt /data/local/tmp/line.txt >/dev/null 2>&1; sh_ "cat /data/local/tmp/line.txt >> '$PHD/$C'; rm /data/local/tmp/line.txt"; }
+add_ph() { line "$1" > out/line.txt; adb push out/line.txt /data/local/tmp/line.txt >/dev/null 2>&1; sh_ "[ -z \"\$(tail -c1 '$PHD/$C')\" ] || echo >> '$PHD/$C'; cat /data/local/tmp/line.txt >> '$PHD/$C'; rm /data/local/tmp/line.txt"; }
 on_pc() { grep -q "$1" "$PCD/$C"; }; on_ph() { sh_ "grep -c '$1' '$PHD/$C'" | grep -qx 1; }
 notes() { sh_ "dumpsys notification --noredact" | grep -E "android.(big)?[tT]ext=" | grep "$1" | head -1; }
 known() { echo "  $1: $(date -u +%T) phone $(sh_ "cat $F/launcher.json" | tr -d '\n\t ' | grep -oE '"(autoSync|synced)":(true|false|\{[^}]*\})' | tr '\n' ' ') / its log: $(sh_ "tail -4 $F/helper.txt" 2>/dev/null | cut -c1-300 | tr '\n' '|') / PC $(pc say)"; }
