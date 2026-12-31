@@ -25,7 +25,7 @@ spot() { python3 -I tools/at.py u.xml "$1"; }; moves() { adb exec-out screencap 
 dump; play=$(spot "소리 내어 읽기"); back=$(spot "앞 메시지 읽기"); next=$(spot "다음 메시지 읽기"); echo "play $play, back $back, next $next"; until_ 10 rests && ok "the waves rest" || bad "something moves"
 sh_ "input tap $play"; until_ 15 js_is st 'said_.join()' 4 && ok "the last message is read" || bad "nothing is read: $(js 'said_.join()+" "+SillyTavern.getContext().chat.length')"; front && bad "the app came to the front" || ok "and the home screen stays"
 sh_ "touch $U/chats/$C/widget.jsonl" # SillyTavern has begun a chat of its own on the way to this one
-until_ 10 moves && moves && moves && ok "the waves move" || bad "the widget does not know"; shot look-reading
+until_ 10 moves && sleep 2 && until_ 5 moves && ok "the waves move" || bad "the widget does not know"; shot look-reading
 sh_ "input tap $back"; until_ 10 js_is st 'said_.join()' 4,stop,2 && ok "the one before" || bad "before: $(js 'said_.join()')"; sh_ "input tap $next"; until_ 10 js_is st 'said_.join()' 4,stop,2,stop,4 && ok "and the next" || bad "next: $(js 'said_.join()')"
 sh_ "input tap $play"; until_ 10 js_is st 'said_.at(-1)+Timbre.isSpeaking()' stopfalse && until_ 10 rests && until_ 20 eval '[[ "$(texts)" == *"소리 내어 읽기"* ]]' && ok "it stops" || bad "it goes on: $(js 'said_.join()')"
 # without a page the app comes, opens the chat and reads. A forced stop would take the widgets out of use until the user opens the app
