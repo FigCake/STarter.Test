@@ -1,3 +1,5 @@
 # name | settings | tests
-halt-1 | KIND=google_apis MODE=full | screens halt
-halt-2 | KIND=google_apis MODE=full | halt
+timed-1 | KIND=google_apis MODE=full | screens timed
+timed-2 | KIND=google_apis MODE=full | timed
+buttons | KIND=google_apis MODE=full | gate ownbuttons
+cut | KIND=google_apis MODE=full | cut halt

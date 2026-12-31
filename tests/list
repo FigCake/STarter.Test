@@ -14,6 +14,7 @@ broken | update full | a new version that does not run | Installer Recovery Keep
 chat | smoke full | a chat | pc/own/ boot.cjs Page Reply
 screens | backup full | a backup saved and brought back with the buttons on the screen | Exchange FilesActivity Panel Page Helper pc/backups pc/ui pc/server
 halt | backup full | how far a long backup and a restore are, and ending them early | FilesActivity Panel Helper Hold Wishes Keep pc/backups pc/core pc/disk pc/ui
+timed | backup full | automatic backups while the user looks at something else, the folder that the user picks for them, and the notes about old ones | Place Exchange Helper Keep FilesActivity pc/backups pc/core/settings pc/core/host pc/hosted pc/ui
 over48 | backup update full | this app over 0.4.8: chats, API keys, a restore, back to the older version | Vault Helper Installer Keep pc/backups pc/vault pc/core boot.cjs
 move | backup full | the backup of another phone, in a new app | Vault Helper pc/backups pc/vault boot.cjs
 fake | runtime backup full | with a stand-in for SillyTavern: holds and restores at bad moments | Hold Wishes Keep Helper Run Vault Installer Renew pc/backups pc/core/host pc/disk
