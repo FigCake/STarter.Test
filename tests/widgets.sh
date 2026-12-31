@@ -1,0 +1,35 @@
+# The widgets on the real home screen, put there with the button in the settings: a character, Timbre (a stand-in for it) and a small switch.
+U="$F/data/default-user"; rm -rf out/w; mkdir -p out/w/extensions "out/w/chats/Seraphina"; cp -r voice out/w/extensions/Voice
+python3 -I - > out/w/chats/Seraphina/widget.jsonl <<'PY'
+import json
+print(json.dumps({"user_name": "user", "character_name": "Seraphina", "create_date": "2026-01-01", "chat_metadata": {}}))
+for i, (who, text) in enumerate([("Seraphina", '"첫 번째."'), ("user", "안녕"), ("Seraphina", '*웃는다.* "두 번째."'), ("user", "늦었지"), ("Seraphina", '*고개를 든다.*\n\n"오늘은 늦었네요. 기다렸어요."\n\n*차를 따른다.*')]):
+    print(json.dumps({"name": who, "is_user": who == "user", "is_system": False, "send_date": "2026-01-01T00:00:0%d.000Z" % i, "mes": text, "extra": {}}, ensure_ascii=False))
+PY
+sh_ "am force-stop $P; cmd uimode night no"; tar -C out/w -cf out/w.tar extensions chats; adb push out/w.tar /data/local/tmp/w.tar >/dev/null
+sh_ "cd $U && tar -xf /data/local/tmp/w.tar && chown -R \$(stat -c %u:%g $F) extensions chats && restorecon -R extensions chats; rm /data/local/tmp/w.tar"; adb logcat -c
+front() { sh_ "dumpsys activity activities | grep -m1 -E 'ResumedActivity'" | grep -q "$P"; }
+home() { sh_ "input keyevent HOME"; sleep 1; }
+settings() { sh_ "am start -a io.github.figcake.starter.SETTINGS -n $P/.MainActivity" >/dev/null; until_ 20 eval '[[ "$(texts)" == *"앱 설정"* ]]' || { bad "no settings"; texts; }; }
+find_() { for i in 1 2 3 4; do [[ "$(texts)" == *"$1"* ]] && return 0; sh_ "input swipe 180 600 180 250 300"; sleep 1; done; return 1; }
+put_() { settings; find_ "홈 화면에 위젯 추가"; tap "홈 화면에 위젯 추가" || bad "no button for widgets"; sleep 1; [ "$1" = 캐릭터 ] && shot look-choice; tap "$1" || { bad "no $1"; texts; }; until_ 10 eval '[[ "$(texts)" == *"Add to"* || "$(texts)" == *"Add auto"* ]]'; [ "$1" = 캐릭터 ] && shot look-pin; tap "Add to home screen" || tap "Add automatically" || tap "Add" || { bad "the phone does not offer it"; texts; }; sleep 2; }
+pages() { for i in 1 2 3 4; do [[ "$(texts)" == *"$1"* ]] && return 0; sh_ "input swipe 320 400 40 400 200"; sleep 1.5; done; home; [[ "$(texts)" == *"$1"* ]]; } # the home screen has several
+sh_ "am start -n $P/.MainActivity" >/dev/null; up 120 || bad "SillyTavern is off"; until_ 90 js_is st 'String(!!window.Timbre&&!!window.__starterVoice&&SillyTavern.getContext().characters.length>0)' true && ok "the stand-in is in the page" || bad "no page"
+for k in 캐릭터 Timbre "작은 스위치"; do put_ "$k"; done
+sh_ "dumpsys appwidget | grep -E 'provider=.*starter' | grep -oE 'Widget[A-Za-z\$]*' | sort | uniq -c"
+home; pages "기다렸어요" && ok "the last words of the character, and nothing but speech" || { bad "no words"; texts; }; [[ "$(texts)" == *차를* ]] && bad "more than what was said"; shot look-home1
+pages "소리 내어 읽기" && ok "Timbre is on the home screen" || { bad "no Timbre"; texts; }; shot look-home2
+# the buttons work behind the home screen
+tap "소리 내어 읽기"; until_ 15 js_is st 'said_.join()' 4 && ok "the last message is read" || bad "nothing is read: $(js 'said_.join()+" "+SillyTavern.getContext().chat.length')"; front && bad "the app came to the front" || ok "and the home screen stays"
+until_ 10 eval '[[ "$(texts)" == *"그만 읽기"* ]]' && ok "the widget knows" || { bad "the widget does not know"; texts; }; shot look-reading
+tap "앞 메시지 읽기"; until_ 10 js_is st 'said_.join()' 4,stop,2 && ok "the one before" || bad "before: $(js 'said_.join()')"; tap "다음 메시지 읽기"; until_ 10 js_is st 'said_.join()' 4,stop,2,stop,4 && ok "and the next" || bad "next: $(js 'said_.join()')"
+tap "그만 읽기"; until_ 10 js_is st 'said_.at(-1)+Timbre.isSpeaking()' stopfalse && until_ 10 eval '[[ "$(texts)" == *"소리 내어 읽기"* ]]' && ok "it stops" || bad "it goes on: $(js 'said_.join()')"
+# without a page the app comes, opens the chat and reads. A forced stop would take the widgets out of use until the user opens the app
+home; sh_ "kill -9 \$(pidof $P)"; until_ 20 eval '[ -z "$(nodes)" ]' || bad "SillyTavern goes on alone"; pages "소리 내어 읽기" || { bad "the widget is gone"; texts; }; tap "소리 내어 읽기"; up 120 || bad "SillyTavern does not start"; until_ 90 js_is st 'String(window.said_)' 4 && ok "from nothing it opens the chat and reads" || bad "not from nothing: $(js 'String(window.said_)+" "+SillyTavern.getContext().getCurrentChatId()')"
+is "in the right chat" "$(js 'SillyTavern.getContext().getCurrentChatId()')" widget
+# the small switch
+home; n=$(nodes); if pages "실리태번 끄기"; then ok "the small switch"; shot look-home3; tap "실리태번 끄기"; until_ 30 eval '[ -z "$(nodes)" ]' && ok "off" || bad "it does not go off"; front && bad "the app came to the front" || ok "without the app"; until_ 10 eval '[[ "$(texts)" == *"실리태번 켜기"* ]]' && tap "실리태번 켜기"; up 120 && ok "and on" || bad "it does not go on"; else bad "no small switch"; texts; fi
+# the user wants no names there
+settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sleep 2; home; pages "실리태번 끄기"; x=; for i in 1 2 3; do x="$x $(texts)"; sh_ "input swipe 40 400 320 400 200"; sleep 1; done; [[ "$x" == *기다렸어요* || "$x" == *Seraphina* ]] && { bad "it still tells the name"; echo "$x"; } || ok "no name and no words any more"; shot look-hidden
+settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sh_ "input keyevent HOME"
+sh_ "rm -rf $U/extensions/Voice '$U/chats/Seraphina/widget.jsonl'; logcat -d -b crash | tail -20"; adb logcat -d | grep -E "AppWidget|RemoteViews|$P" | grep -iE "exception|error|fail" | cut -c1-240 | head

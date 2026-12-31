@@ -25,6 +25,7 @@ dark | full | a reply while the screen is dark, and 4 minutes of deep sleep | Ke
 crash | long | the app itself ends while SillyTavern goes off and on: how often, and what Android writes | Page Web Keep MainActivity
 pages | long | the page made and taken away at every moment of loading, without Node.js: three apps, two versions of WebView | Page MainActivity Web
 night | full | the phone becomes dark and light while the app is open, and the microphone for the page | Look MainActivity FilesActivity Page SettingsActivity Front pc/ui
+widgets | full | the widgets on the real home screen: a character, Timbre (a stand-in for it) and a small switch | Widget Figure Player Press Voices Door Recent Power Page SettingsActivity
 render | full | the part of WebView that draws the page dies, also while the screen is closed | Page MainActivity Web
 stall | long | the internet stands still while SillyTavern is fetched for the first time | Installer Feed Keep
 extensions | full | where the extensions come from and whether there are newer versions; only to look at | FilesActivity Helper SettingsActivity pc/extensions pc/git pc/gogit pc/ui pc/core/host
