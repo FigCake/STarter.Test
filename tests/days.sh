@@ -24,9 +24,9 @@ find_() { for i in 1 2 3 4; do [[ "$(texts)" == *"$1"* ]] && return 0; sh_ "inpu
 put_() { settings; find_ "홈 화면에 위젯 추가"; tap "홈 화면에 위젯 추가" || bad "no button for widgets"; sleep 1; [ "$1" = "벚꽃 달력" ] && shot look-choice; tap "$1" || { bad "no $1"; texts; }; until_ 40 eval '[[ "$(texts)" == *"Add to home"* ]]'; shot "look-pin$2"; tap "Add to home screen" || { bad "the phone does not offer it"; texts; }; sleep 2; }
 n=0; for k in "벚꽃 달력" "도장 달력" "캐릭터 달력" "별자리 달력" "달 달력"; do put_ "$k" $((++n)); done
 have=$(sh_ "dumpsys appwidget" | grep -E "provider=.*starter" | grep -oE 'Widget[A-Za-z$]+' | sort -u | tr '\n' ' '); for k in Flowers Seals Faces Stars Moons; do [[ "$have" == *"$k"* ]] && ok "$k" || bad "$k is not there"; done
-walk() { home; seen=; for i in 1 2 3 4; do seen="$seen$(texts)"$'\n'; grep -oE "content-desc=\"[^\"]*대화한 날[^\"]*\"" u.xml; shot "$1$i"; sh_ "input swipe 320 400 40 400 200"; sleep 1.5; done > out/w/seen; }
+walk() { home; : > out/w/seen; last=; for i in 1 2 3 4 5; do dump; new=$(md5sum < u.xml); [ "$new" = "$last" ] && break; last=$new; grep -oE 'content-desc="[^"]*대화한 날[^"]*"' u.xml >> out/w/seen; shot "$1$i"; sh_ "input swipe 40 520 320 520 200"; sleep 1.5; done; } # the last widget is on the last page, the others before it
 sleep 3; walk look-days; m=$(grep -c "$want" out/w/seen); [ "$m" -ge 5 ] && ok "all five tell $want" || { bad "$m of 5 tell $want"; cat out/w/seen; }
 # nothing of it with the names turned off
-settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sleep 3; walk look-none; grep -q "$want" out/w/seen && bad "it still tells the days" || ok "no days any more"; grep -c "대화한 날 0일" out/w/seen
+settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"; sleep 3; walk look-none; grep -q "$want" out/w/seen && bad "it still tells the days" || ok "no days any more"; [ "$(grep -c "대화한 날 0일" out/w/seen)" -ge 5 ] && ok "all five are still there" || bad "some are gone"
 settings; find_ "위젯에 최근 대화 표시"; tap "위젯에 최근 대화 표시"
 sh_ "cd $U && rm -rf chats/Blue chats/Gold chats/Mint chats/default_Seraphina/days.jsonl characters/Blue.png characters/Gold.png characters/Mint.png; logcat -d -b crash | tail -20"; adb logcat -d | grep -E "AppWidget|RemoteViews|$P" | grep -iE "exception|error|fail" | grep -v chromium | cut -c1-240 | tail -20
