@@ -23,11 +23,11 @@ if on_ph first; then ok "the first sync, by hand"
   # never under the eyes of the user, but a minute after they go
   wake_; until_ 90 js_is st 'String(document.title==="SillyTavern"&&SillyTavern.getContext().characters.length>0)' true || bad "no page"; sleep 5; add_pc "whilelooking"; sleep 75; on_ph whilelooking && bad "under the eyes of the user" || ok "nothing while the user looks"
   js 'window.old_=1;"ok"' >/dev/null; sh_ "input keyevent HOME"; t0=$(now); until_ 120 on_ph whilelooking && ok "after they have gone" || bad "not after they have gone"; took "after leaving" "$t0"
-  wake_; until_ 60 js_is st 'String(!window.old_&&document.title==="SillyTavern")' true && ok "the page is a new one that knows of it" || bad "still the old page"; sleep 3; shot sync-page
+  wake_; until_ 60 js_is st 'String(!window.old_&&document.title==="SillyTavern")' true && ok "the page is a new one that knows of it" || bad "still the old page"; sleep 3; shot look-sync-page
   # both sides: it waits for the user
   add_pc "pcside"; add_ph "phoneside"; before=$(sh_ "sha256sum '$PHD/$C'"); sh_ "input keyevent HOME"; again; until_ 120 eval '[ -n "$(notes 골라야)" ]' && ok "a note: $(notes 골라야 | cut -c1-200)" || bad "no note"
   is "nothing was replaced" "$(sh_ "sha256sum '$PHD/$C'")" "$before"; on_pc phoneside && bad "the PC's was replaced" || ok "nor on the PC"
-  sh_ "cmd statusbar expand-notifications"; sleep 2; shot sync-note; dump; tap "PC와 동기화" || bad "the note is not there to press"; sleep 6; shot sync-screen
+  sh_ "cmd statusbar expand-notifications"; sleep 2; shot look-sync-note; dump; tap "PC와 동기화" || bad "the note is not there to press"; sleep 6; shot look-sync-screen
   is "it opens the right screen" "$(page own 'String(document.querySelector("#x-synced").checkVisibility()&&S.link.synced.later)')" 1; sh_ "input keyevent BACK; input keyevent HOME"
   # the PC is off: no word about it
   pc quit; wait $LP; LP=; again; sleep 25; is "no word when the PC is off" "$(sh_ "dumpsys notification --noredact" | grep -E 'android.text=' | grep -cE '연결|찾')" 0

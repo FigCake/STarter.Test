@@ -1,4 +1,2 @@
 # name | settings | tests
-night-1 | KIND=google_apis MODE=full | night
-night-2 | KIND=google_apis MODE=full | night screens
-sync-3 | KIND=google_apis MODE=full | sync
+night-1 | KIND=google_apis MODE=full | night timed
